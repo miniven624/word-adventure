@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word 功能大冒險：表格與戰鬥卡闖關測驗</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入適合兒童閱讀的圓體字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* 按鈕立體遊戲感樣式 */
+        .btn-game {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+        /* 卡片彈入動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.94); opacity: 0; }
+            70% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* 徽章浮動動畫 */
+        @keyframes floatBadge {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+        }
+        .animate-float {
+            animation: floatBadge 3s ease-in-out infinite;
+        }
+        /* 搖晃提示動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        /* 自訂 Checkbox 樣式 */
+        .task-checkbox:checked + div .check-icon {
+            background-color: #22c55e;
+            border-color: #16a34a;
+            color: white;
+        }
+        .task-checkbox:checked + div .task-text {
+            text-decoration: line-through;
+            color: #6b7280;
+        }
+        /* Word 模擬分頁標籤樣式 */
+        .ribbon-tab {
+            transition: all 0.15s ease;
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem;
+        }
+        .ribbon-tab:hover:not(:disabled) {
+            background-color: rgba(255, 255, 255, 0.85);
+            transform: translateY(-2px);
+        }
+        /* Toast 通知動畫 */
+        @keyframes toastSlide {
+            0% { transform: translate(-50%, 20px); opacity: 0; }
+            15% { transform: translate(-50%, 0); opacity: 1; }
+            85% { transform: translate(-50%, 0); opacity: 1; }
+            100% { transform: translate(-50%, -10px); opacity: 0; }
+        }
+        .toast-show {
+            animation: toastSlide 1.8s ease forwards;
+        }
+        /* 配對選中發光效果 */
+        .match-selected {
+            ring: 4px;
+            box-shadow: 0 0 0 4px #38bdf8;
+            transform: scale(1.03);
+        }
+    </style>
+</head>
+<body class="text-gray-800 flex flex-col items-center justify-start p-3 sm:p-6">
+
+    <!-- 複製成功 Toast 提示 -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/90 text-white font-bold px-5 py-2.5 rounded-full shadow-xl z-50 text-sm sm:text-base flex items-center gap-2">
+        <span>✅</span>
+        <span id="toast-msg">已複製文字！快去 Word 貼上吧！</span>
+    </div>
+
+    <!-- 主遊戲容器 -->
+    <div class="w-full max-w-3xl mx-auto">
+
+        <!-- 頂部狀態列 (進入遊戲後顯示) -->
+        <header id="game-header" class="hidden bg-white/95 backdrop-blur-md rounded-3xl p-4 mb-5 shadow-lg border-4 border-sky-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="stage-badge" class="bg-sky-500 text-white text-sm sm:text-base font-black px-3.5 py-1 rounded-full shadow-sm">
+                        第一關：圖示配對
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 bg-amber-100 border-2 border-amber-300 px-4 py-1 rounded-full">
+                    <span class="text-xl">⭐</span>
+                    <span class="font-black text-amber-700 text-base sm:text-lg">得分：<span id="score-display">0</span></span>
+                </div>
+            </div>
+            <!-- 進度條 -->
+            <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden border border-gray-300">
+                <div id="progress-bar" class="bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 h-full rounded-full transition-all duration-500 ease-out" style="width: 15%;"></div>
+            </div>
+            <div class="flex justify-between text-xs font-bold text-gray-500 mt-1 px-1">
+                <span>出發</span>
+                <span>第一關 圖示配對</span>
+                <span>第二關 分頁尋寶</span>
+                <span>第三關 戰鬥卡實戰</span>
+                <span>過關！</span>
+            </div>
+        </header>
+
+        <!-- 畫面 1：歡迎畫面 -->
+        <section id="screen-welcome" class="bg-white rounded-[2rem] p-6 sm:p-10 shadow-2xl border-4 border-sky-300 text-center animate-pop mt-4 sm:mt-8">
+            <div class="inline-block bg-sky-100 p-4 rounded-full mb-4 shadow-inner">
+                <span class="text-6xl sm:text-7xl">🎮</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-sky-600 tracking-wide mb-2">
+                Word 功能大冒險
+            </h1>
+            <h2 class="text-lg sm:text-xl font-bold text-amber-500 mb-6">
+                ✨ 表格、圖示與神奇寶貝戰鬥卡挑戰 ✨
+            </h2>
+
+            <div class="bg-sky-50 rounded-2xl p-5 mb-8 text-left border-2 border-sky-100 space-y-3 text-base sm:text-lg">
+                <p class="font-bold text-sky-800">嗨！小小冒險家 👋</p>
+                <p class="text-gray-700 leading-relaxed">
+                    歡迎來到全新升級的 Word 闖關遊戲！完成這 <span class="font-black text-rose-500">3 大關卡</span>，就能用 AI 老師檢核你的作品，收集超稀有的 <span class="font-black text-amber-500">「Word 表格與戰鬥卡大師」</span> 徽章！
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-sm font-bold">
+                    <div class="bg-white p-3 rounded-xl border-2 border-emerald-200 text-emerald-700 text-center">
+                        <div class="text-xl mb-1">🟢 第一關</div>
+                        <div>功能與真實圖示配對</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border-2 border-amber-200 text-amber-700 text-center">
+                        <div class="text-xl mb-1">🟡 第二關</div>
+                        <div>功能在哪個分頁標籤？</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border-2 border-rose-200 text-rose-700 text-center">
+                        <div class="text-xl mb-1">🔴 第三關</div>
+                        <div>神奇寶貝戰鬥卡實戰<br>+ AI 截圖檢核</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="btn-game bg-gradient-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-white font-black text-xl sm:text-2xl px-10 py-4 rounded-full w-full sm:w-auto border-2 border-sky-600 cursor-pointer">
+                🚀 開始闖關！
+            </button>
+        </section>
+
+        <!-- 畫面 2：第一關 Word 功能與真實圖示配對測驗 -->
+        <section id="screen-match" class="hidden bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl border-4 border-emerald-300 animate-pop">
+            <div class="text-center mb-5">
+                <span class="inline-block bg-emerald-100 text-emerald-700 font-black px-4 py-1 rounded-full text-sm mb-2">
+                    🟢 第一關：認圖高手
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-gray-800">
+                    Word 功能與真實圖示配對
+                </h2>
+                <p class="text-gray-600 font-medium mt-1">
+                    先點選左邊的「<b>功能名稱</b>」，再點選右邊對應的「<b>Word 真實圖示</b>」配對成功吧！
+                </p>
+            </div>
+
+            <div id="match-feedback" class="hidden rounded-2xl p-3 mb-4 text-center font-bold text-base border-2"></div>
+
+            <!-- 配對兩欄區 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <!-- 左欄：功能名稱 -->
+                <div class="space-y-3">
+                    <div class="text-center font-black text-emerald-700 bg-emerald-50 py-1.5 rounded-xl text-sm">📝 功能名稱</div>
+                    <div id="match-names" class="space-y-2.5">
+                        <!-- 由 JS 動態產生 -->
+                    </div>
+                </div>
+                <!-- 右欄：真實 SVG 圖示 -->
+                <div class="space-y-3">
+                    <div class="text-center font-black text-sky-700 bg-sky-50 py-1.5 rounded-xl text-sm">🎨 Word 真實圖示</div>
+                    <div id="match-icons" class="grid grid-cols-2 gap-2.5">
+                        <!-- 由 JS 動態產生 -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-gray-50 p-3 rounded-2xl border border-gray-200">
+                <span class="font-bold text-gray-600 text-sm sm:text-base">
+                    已配對：<span id="match-count" class="text-emerald-600 font-black text-lg">0</span> / 6
+                </span>
+                <button id="btn-to-stage2" onclick="goToStage2()" disabled class="btn-game bg-gray-300 text-gray-500 font-black px-6 py-2.5 rounded-2xl border-2 border-gray-400 cursor-not-allowed">
+                    前往第二關 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- 畫面 3：第二關 模擬 Word 分頁標籤尋寶 -->
+        <section id="screen-ribbon" class="hidden bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl border-4 border-amber-300 animate-pop">
+            <div class="flex items-center justify-between mb-3">
+                <span id="ribbon-counter" class="bg-amber-100 text-amber-800 font-black px-4 py-1 rounded-full text-sm sm:text-base">
+                    第 1 / 5 題
+                </span>
+                <span class="text-2xl">🗂️</span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-black text-gray-800 mb-2">
+                這個功能藏在哪一個「分頁標籤」裡？
+            </h2>
+            <p class="text-gray-600 text-sm sm:text-base font-medium mb-4">
+                請直接點擊下方模擬 Word 上方的藍色功能列分頁來作答！
+            </p>
+
+            <!-- 題目卡片 -->
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col sm:flex-row items-center gap-4">
+                <div id="ribbon-q-icon" class="bg-white p-3 rounded-2xl shadow-sm border-2 border-sky-100 shrink-0">
+                    <!-- SVG icon -->
+                </div>
+                <div class="text-center sm:text-left">
+                    <div class="text-xs font-bold text-sky-600 mb-1">請問你想使用這個功能：</div>
+                    <div id="ribbon-q-text" class="text-xl sm:text-2xl font-black text-gray-800">
+                        插入表格
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模擬 Microsoft Word Ribbon 功能列 -->
+            <div class="rounded-2xl overflow-hidden border-2 border-blue-700 shadow-lg mb-5">
+                <!-- 藍色標題列 -->
+                <div class="bg-[#2b579a] text-white text-xs sm:text-sm font-bold px-4 py-2 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-white text-[#2b579a] font-black px-1.5 py-0.5 rounded text-xs">W</span>
+                        <span>文件1 - Word (模擬練習版)</span>
+                    </div>
+                    <div class="flex gap-1.5 opacity-80">
+                        <span class="w-3 h-3 rounded-full bg-amber-300 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-300 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-rose-300 inline-block"></span>
+                    </div>
+                </div>
+                <!-- 分頁標籤列 -->
+                <div id="ribbon-tabs-bar" class="bg-[#2b579a] px-2 pt-1 flex flex-wrap gap-1">
+                    <!-- 由 JS 動態產生分頁按鈕 -->
+                </div>
+                <!-- 模擬空白工具區 -->
+                <div class="bg-[#f3f2f1] px-4 py-3 text-center text-xs sm:text-sm font-bold text-gray-500 border-t border-gray-300">
+                    👆 請點選上方正確的分頁標籤！
+                </div>
+            </div>
+
+            <!-- 回饋訊息框 -->
+            <div id="ribbon-feedback" class="hidden rounded-2xl p-4 mb-4 border-2 animate-pop">
+                <div class="flex items-start gap-3">
+                    <span id="ribbon-fb-icon" class="text-3xl">🎉</span>
+                    <div>
+                        <p id="ribbon-fb-title" class="font-black text-lg mb-0.5"></p>
+                        <p id="ribbon-fb-desc" class="text-sm sm:text-base font-medium"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button id="btn-ribbon-next" onclick="nextRibbonQuestion()" class="hidden btn-game bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-white font-black px-7 py-3 rounded-2xl border-2 border-amber-600 cursor-pointer w-full sm:w-auto">
+                    下一題 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- 畫面 4：第三關 魔王實戰挑戰 — 神奇寶貝戰鬥卡 + AI 截圖檢核 -->
+        <section id="screen-boss" class="hidden bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl border-4 border-rose-300 animate-pop space-y-6">
+            <div class="text-center">
+                <span class="inline-block bg-rose-100 text-rose-600 font-black px-4 py-1 rounded-full text-sm mb-2">
+                    🔴 終極魔王關：動手做出專屬卡片
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-gray-800">
+                    製作「神奇寶貝戰鬥卡」
+                </h2>
+                <p class="text-gray-600 font-medium mt-1 text-sm sm:text-base">
+                    打開電腦裡的 <b>Word</b>，照著下面的範例做成一張戰鬥卡！<br>
+                    貼心小功能：<b>點旁邊的按鈕就能複製文字</b>，不用辛苦打字喔！
+                </p>
+            </div>
+
+            <!-- 神奇寶貝戰鬥卡 範例預覽 -->
+            <div class="bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border-4 border-amber-400 rounded-3xl p-4 sm:p-5 shadow-inner">
+                <div class="flex items-center justify-center gap-2 mb-3">
+                    <span class="text-lg">⚡</span>
+                    <span class="font-black text-amber-800 text-sm sm:text-base">目標範例：神奇寶貝戰鬥卡（用 Word 表格做出來！）</span>
+                </div>
+
+                <!-- 模擬 Word 表格卡片 -->
+                <div class="bg-white p-2 sm:p-3 rounded-2xl shadow-md max-w-md mx-auto">
+                    <table class="w-full border-collapse text-sm sm:text-base" style="border: 3px solid #d97706;">
+                        <!-- 第一列：合併儲存格 標題與 HP -->
+                        <tr>
+                            <td colspan="3" class="bg-amber-200 px-3 py-2 font-black text-red-600 text-center text-lg sm:text-xl" style="border: 3px solid #d97706;">
+                                ⚡ 雷電皮卡丘 &nbsp;｜&nbsp; HP 120
+                            </td>
+                        </tr>
+                        <!-- 第二列：圖片與屬性 -->
+                        <tr>
+                            <td colspan="2" class="bg-yellow-50 p-3 text-center" style="border: 3px solid #d97706;">
+                                <div class="text-5xl mb-1">🐭⚡</div>
+                                <div class="text-xs font-bold text-gray-500">（這裡可以放圖片或打字）</div>
+                            </td>
+                            <td class="bg-orange-50 p-2 text-center font-bold text-amber-900" style="border: 3px solid #d97706;">
+                                <div class="text-xs text-gray-500">屬性</div>
+                                <div class="text-base font-black text-amber-600">雷電系</div>
+                            </td>
+                        </tr>
+                        <!-- 第三列：招式欄位標題 -->
+                        <tr class="bg-sky-100 text-sky-900 font-black text-center text-xs sm:text-sm">
+                            <td class="py-1.5 px-2" style="border: 3px solid #d97706;">招式名稱</td>
+                            <td class="py-1.5 px-2" style="border: 3px solid #d97706;">威力值</td>
+                            <td class="py-1.5 px-2" style="border: 3px solid #d97706;">招式說明</td>
+                        </tr>
+                        <!-- 第四列：招式 1 -->
+                        <tr class="text-center font-bold text-xs sm:text-sm">
+                            <td class="py-2 px-1 text-red-600" style="border: 3px solid #d97706;">十萬伏特</td>
+                            <td class="py-2 px-1 text-amber-600" style="border: 3px solid #d97706;">90</td>
+                            <td class="py-2 px-1 text-gray-700" style="border: 3px solid #d97706;">放出超強閃電攻擊對手！</td>
+                        </tr>
+                        <!-- 第五列：招式 2 -->
+                        <tr class="text-center font-bold text-xs sm:text-sm">
+                            <td class="py-2 px-1 text-sky-700" style="border: 3px solid #d97706;">電光一閃</td>
+                            <td class="py-2 px-1 text-amber-600" style="border: 3px solid #d97706;">40</td>
+                            <td class="py-2 px-1 text-gray-700" style="border: 3px solid #d97706;">以光速衝撞對手！</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 一鍵複製文字百寶袋 -->
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-xl">📋</span>
+                    <h3 class="font-black text-sky-800 text-base sm:text-lg">文字百寶袋（點「複製」直接貼到 Word！）</h3>
+                </div>
+                <div id="copy-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 由 JS 動態產生一鍵複製按鈕 -->
+                </div>
+            </div>
+
+            <!-- 互動式實作檢查清單 -->
+            <div class="space-y-2.5">
+                <h3 class="font-black text-gray-800 text-base sm:text-lg flex items-center gap-2">
+                    <span>✅</span> 完成以下步驟就打勾：
+                </h3>
+                <label class="block cursor-pointer">
+                    <input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()">
+                    <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all">
+                        <div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div>
+                        <span class="task-text font-bold text-gray-700 text-sm sm:text-base">1. 插入一個 <span class="text-sky-600">3 欄 × 5 列</span> 的表格。</span>
+                    </div>
+                </label>
+                <label class="block cursor-pointer">
+                    <input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()">
+                    <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all">
+                        <div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div>
+                        <span class="task-text font-bold text-gray-700 text-sm sm:text-base">2. 把第一列三個格子「<span class="text-emerald-600">合併儲存格</span>」，貼上寶可夢名稱與 HP。</span>
+                    </div>
+                </label>
+                <label class="block cursor-pointer">
+                    <input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()">
+                    <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all">
+                        <div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div>
+                        <span class="task-text font-bold text-gray-700 text-sm sm:text-base">3. 把標題改成 <span class="font-black">粗體</span>、<span class="text-red-600">紅色</span>、並且 <span class="text-sky-600">置中</span>。</span>
+                    </div>
+                </label>
+                <label class="block cursor-pointer">
+                    <input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()">
+                    <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all">
+                        <div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div>
+                        <span class="task-text font-bold text-gray-700 text-sm sm:text-base">4. 塗上喜歡的 <span class="bg-yellow-200 px-1 rounded">網底顏色</span>，並把 <span class="text-purple-600">框線加粗</span>。</span>
+                    </div>
+                </label>
+            </div>
+
+            <!-- AI 實作截圖檢核區 -->
+            <div class="bg-gradient-to-br from-purple-50 to-fuchsia-50 border-4 border-purple-300 rounded-3xl p-4 sm:p-6">
+                <div class="text-center mb-4">
+                    <span class="inline-block bg-purple-200 text-purple-800 font-black px-3 py-0.5 rounded-full text-xs mb-1">
+                        🤖 AI 老師幫你打分數
+                    </span>
+                    <h3 class="text-xl sm:text-2xl font-black text-purple-900">
+                        用小剪刀截圖，貼上給 AI 檢核！
+                    </h3>
+                    <p class="text-xs sm:text-sm text-purple-700 font-medium mt-1">
+                        按鍵盤 <b>Win + Shift + S</b> 剪下你的 Word 戰鬥卡，再點下面的框框按 <b>Ctrl + V</b> 貼上！
+                    </p>
+                </div>
+
+                <!-- 圖片貼上與上傳區 -->
+                <div id="dropzone" tabindex="0" onclick="document.getElementById('image-upload').click()"
+                     class="bg-white border-4 border-dashed border-purple-300 hover:border-purple-500 rounded-2xl p-6 text-center cursor-pointer transition-all focus:outline-none focus:ring-4 focus:ring-purple-200">
+                    <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageFile(event)">
+                    
+                    <div id="dropzone-placeholder">
+                        <div class="text-5xl mb-2">✂️📋</div>
+                        <p class="font-black text-purple-800 text-base sm:text-lg">
+                            點這裡按 <span class="bg-purple-100 px-2 py-0.5 rounded">Ctrl + V</span> 貼上截圖
+                        </p>
+                        <p class="text-xs sm:text-sm text-gray-500 font-bold mt-1">
+                            （或點擊這裡從電腦選擇圖片檔案）
+                        </p>
+                    </div>
+
+                    <!-- 截圖預覽 -->
+                    <div id="image-preview-wrapper" class="hidden space-y-3">
+                        <img id="image-preview" src="" alt="你的 Word 戰鬥卡截圖" class="max-h-64 mx-auto rounded-xl shadow-md border-2 border-purple-200">
+                        <p class="text-xs font-bold text-emerald-600">✅ 截圖已成功放好囉！（點擊圖片可重新更換）</p>
+                    </div>
+                </div>
+
+                <!-- AI 檢核按鈕 -->
+                <div class="text-center mt-5">
+                    <button id="btn-ai-check" onclick="analyzeWithAI()" class="btn-game bg-gradient-to-b from-purple-500 to-fuchsia-600 hover:from-purple-400 hover:to-fuchsia-500 text-white font-black text-lg sm:text-xl px-8 py-3.5 rounded-full border-2 border-purple-700 cursor-pointer w-full sm:w-auto">
+                        🤖 讓 AI 老師檢核我的作品！
+                    </button>
+                </div>
+
+                <!-- AI 分析載入中動畫 -->
+                <div id="ai-loading" class="hidden mt-5 bg-white rounded-2xl p-5 text-center border-2 border-purple-200">
+                    <div class="inline-block animate-spin text-4xl mb-2">🔍</div>
+                    <p class="font-black text-purple-800 text-base">AI 老師正在戴上眼鏡仔細看你的作品...</p>
+                    <p class="text-xs text-gray-500 font-bold mt-1">請稍等幾秒鐘喔！</p>
+                </div>
+
+                <!-- AI 檢核結果區 -->
+                <div id="ai-result" class="hidden mt-5 bg-white rounded-2xl p-5 border-4 border-emerald-300 shadow-md animate-pop space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-100 pb-3">
+                        <div class="font-black text-lg text-emerald-700">👩‍🏫 AI 老師的評語</div>
+                        <div id="ai-stars" class="text-2xl tracking-wider">⭐⭐⭐⭐⭐</div>
+                    </div>
+                    <div id="ai-checklist-badges" class="flex flex-wrap gap-2 text-xs sm:text-sm font-bold"></div>
+                    <p id="ai-comment" class="text-gray-700 font-medium leading-relaxed text-sm sm:text-base bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"></p>
+                    <div class="text-center pt-2">
+                        <button onclick="finishGame()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white font-black text-lg px-8 py-3 rounded-full border-2 border-orange-600 cursor-pointer">
+                            🏆 領取「Word 表格與戰鬥卡大師」徽章！
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 畫面 5：過關結算畫面 -->
+        <section id="screen-result" class="hidden bg-white rounded-[2rem] p-6 sm:p-10 shadow-2xl border-4 border-amber-300 text-center animate-pop mt-4">
+            <div class="text-3xl mb-2">🎊 🎉 ⚡</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-amber-500 mb-2">
+                恭喜你！全部過關啦！
+            </h2>
+            <p class="text-gray-600 font-bold text-lg mb-6">
+                你成功通過了所有考驗，並完成了超帥的神奇寶貝戰鬥卡！
+            </p>
+
+            <!-- 閃亮過關徽章 -->
+            <div class="relative inline-block my-4 animate-float">
+                <div class="w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 p-2 shadow-2xl mx-auto flex items-center justify-center border-4 border-yellow-100">
+                    <div class="w-full h-full rounded-full border-4 border-dashed border-white/80 flex flex-col items-center justify-center bg-amber-400/30 px-2">
+                        <span class="text-5xl mb-1">🏆</span>
+                        <span class="text-white font-black text-base sm:text-lg leading-tight drop-shadow-md">Word 表格與<br>戰鬥卡大師</span>
+                    </div>
+                </div>
+                <span class="absolute -top-2 -right-2 text-3xl">✨</span>
+                <span class="absolute bottom-2 -left-4 text-3xl">⚡</span>
+            </div>
+
+            <!-- 成績統計卡 -->
+            <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto my-8">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
+                    <div class="text-sm font-bold text-sky-600 mb-1">總得分</div>
+                    <div id="final-score" class="text-3xl font-black text-sky-700">100</div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
+                    <div class="text-sm font-bold text-emerald-600 mb-1">AI 老師評等</div>
+                    <div id="final-stars" class="text-2xl font-black text-amber-500">5 顆星</div>
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-white font-black text-xl px-10 py-4 rounded-full w-full sm:w-auto border-2 border-orange-500 cursor-pointer">
+                🔄 再玩一次
+            </button>
+        </section>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Web Audio API 遊戲音效系統（無須外部檔案）
+        // ==========================================
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', startTime = 0) {
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
+                gain.gain.setValueAtTime(0.12, ctx.currentTime + startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + startTime);
+                osc.stop(ctx.currentTime + startTime + duration);
+            } catch (e) {}
+        }
+
+        function playSound(name) {
+            if (name === 'click') {
+                playTone(520, 0.08, 'triangle', 0);
+            } else if (name === 'correct') {
+                playTone(523.25, 0.12, 'triangle', 0);
+                playTone(659.25, 0.12, 'triangle', 0.1);
+                playTone(783.99, 0.22, 'triangle', 0.2);
+            } else if (name === 'wrong') {
+                playTone(220, 0.18, 'sawtooth', 0);
+                playTone(185, 0.25, 'sawtooth', 0.15);
+            } else if (name === 'win') {
+                playTone(523.25, 0.14, 'triangle', 0);
+                playTone(659.25, 0.14, 'triangle', 0.12);
+                playTone(783.99, 0.14, 'triangle', 0.24);
+                playTone(1046.5, 0.45, 'triangle', 0.36);
+            }
+        }
+
+        // Toast 提示函數
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden', 'toast-show');
+            void toast.offsetWidth;
+            toast.classList.add('toast-show');
+            setTimeout(() => toast.classList.add('hidden'), 1850);
+        }
+
+        // ==========================================
+        // 2. 自訂 SVG 圖示（擬真 Microsoft Word 圖示）
+        // ==========================================
+        const wordIcons = {
+            insertTable: `
+                <svg viewBox="0 0 48 48" class="w-12 h-12 mx-auto" fill="none">
+                    <rect x="6" y="10" width="36" height="28" rx="2" fill="#e0f2fe" stroke="#2b579a" stroke-width="2.5"/>
+                    <rect x="6" y="10" width="36" height="7" fill="#2b579a"/>
+                    <line x1="18" y1="17" x2="18" y2="38" stroke="#2b579a" stroke-width="2"/>
+                    <line x1="30" y1="17" x2="30" y2="38" stroke="#2b579a" stroke-width="2"/>
+                    <line x1="6" y1="24" x2="42" y2="24" stroke="#2b579a" stroke-width="2"/>
+                    <line x1="6" y1="31" x2="42" y2="31" stroke="#2b579a" stroke-width="2"/>
+                </svg>`,
+            mergeCells: `
+                <svg viewBox="0 0 48 48" class="w-12 h-12 mx-auto" fill="none">
+                    <rect x="6" y="10" width="36" height="28" rx="2" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+                    <rect x="6" y="18" width="36" height="12" fill="#dbeafe" stroke="#2b579a" stroke-width="2.5"/>
+                    <line x1="18" y1="10" x2="18" y2="18" stroke="#475569" stroke-width="2"/>
+                    <line x1="30" y1="10" x2="30" y2="18" stroke="#475569" stroke-width="2"/>
+                    <line x1="18" y1="30" x2="18" y2="38" stroke="#475569" stroke-width="2"/>
+                    <line x1="30" y1="30" x2="30" y2="38" stroke="#475569" stroke-width="2"/>
+                    <path d="M13 24H21M18 21L21 24L18 27" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M35 24H27M30 21L27 24L30 27" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`,
+            alignCenter: `
+                <svg viewBox="0 0 48 48" class="w-12 h-12 mx-auto" fill="none">
+                    <rect x="6" y="8" width="36" height="32" rx="3" fill="#f8fafc" stroke="#2b579a" stroke-width="2.5"/>
+                    <line x1="14" y1="17" x2="34" y2="17" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="10" y1="24" x2="38" y2="24" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="16" y1="31" x2="32" y2="31" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`,
+            shading: `
+                <svg viewBox="0 0 48 48" class="w-12 h-12 mx-auto" fill="none">
+                    <path d="M14 22L24 10L34 22L24 32L14 22Z" fill="#e2e8f0" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M18 17C18 17 20 10 24 10" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M34 23C37 26 39 29 36 32C33 34 31 30 34 23Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+                    <rect x="8" y="36" width="32" height="6" rx="1.5" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+                </svg>`,
+            borders: `
+                <svg viewBox="0 0 48 48" class="w-12 h-12 mx-auto" fill="none">
+                    <rect x="8" y="8" width="32" height="32" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                    <line x1="24" y1="8" x2="24" y2="40" stroke="#1e293b" stroke-width="2.5"/>
+                    <line x1="8" y1="24" x2="40" y2="24" stroke="#1e293b" stroke-width="2.5"/>
+                </svg>`,
+            bold: `
+                <svg viewBox="0 0 48 48" class="w-12 h-12 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+                    <text x="24" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="30" fill="#1e293b">B</text>
+                </svg>`
+        };
+
+        // ==========================================
+        // 3. 遊戲資料與狀態管理
+        // ==========================================
+        const matchData = [
+            { id: 'insertTable', name: '插入表格' },
+            { id: 'mergeCells', name: '合併儲存格' },
+            { id: 'alignCenter', name: '垂直與水平置中' },
+            { id: 'shading', name: '網底（油漆桶）' },
+            { id: 'borders', name: '框線設定' },
+            { id: 'bold', name: '粗體字' }
+        ];
+
+        const ribbonTabs = ['常用', '插入', '設計', '版面配置', '表格設計', '表格版面配置'];
+
+        const ribbonQuestions = [
+            {
+                text: '想要從無到有「插入表格」',
+                iconKey: 'insertTable',
+                answer: '插入',
+                explanation: '答對了！想要新增表格、圖片或圖案，都是去「插入」分頁找喔！'
+            },
+            {
+                text: '想要把三個格子「合併儲存格」變成一個大格子',
+                iconKey: 'mergeCells',
+                answer: '表格版面配置',
+                explanation: '太棒了！調整格子結構（合併、分割、插入列、置中對齊）都在「表格版面配置」！'
+            },
+            {
+                text: '想要幫表格塗上漂亮的「網底」和粗「框線」',
+                iconKey: 'shading',
+                answer: '表格設計',
+                explanation: '完全正確！幫表格打扮顏色（網底）和外框線條（框線），都在「表格設計」分頁喔！'
+            },
+            {
+                text: '想要把文字變成「粗體」和「紅色」',
+                iconKey: 'bold',
+                answer: '常用',
+                explanation: '沒錯！改字體大小、粗體、底線、文字顏色，最常使用的「常用」分頁裡就有！'
+            },
+            {
+                text: '想要把格子裡的文字「垂直與水平置中」',
+                iconKey: 'alignCenter',
+                answer: '表格版面配置',
+                explanation: '厲害！九宮格的「垂直與水平置中」就藏在「表格版面配置」裡面喔！'
+            }
+        ];
+
+        const copyItems = [
+            { label: '標題與 HP', text: '雷電皮卡丘 ｜ HP 120' },
+            { label: '屬性', text: '雷電系' },
+            { label: '欄位 1', text: '招式名稱' },
+            { label: '欄位 2', text: '威力值' },
+            { label: '欄位 3', text: '招式說明' },
+            { label: '招式 1 名稱', text: '十萬伏特' },
+            { label: '招式 1 威力', text: '90' },
+            { label: '招式 1 說明', text: '放出超強閃電攻擊對手！' },
+            { label: '招式 2 名稱', text: '電光一閃' },
+            { label: '招式 2 威力', text: '40' },
+            { label: '招式 2 說明', text: '以光速衝撞對手！' }
+        ];
+
+        let score = 0;
+        let selectedNameId = null;
+        let matchedPairs = new Set();
+        let ribbonIndex = 0;
+        let ribbonSolved = false;
+        let uploadedImageBase64 = null;
+        let uploadedImageMime = 'image/png';
+        let finalStarRating = 5;
+
+        // 切換畫面
+        function showScreen(screenId) {
+            ['screen-welcome', 'screen-match', 'screen-ribbon', 'screen-boss', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            const el = document.getElementById(screenId);
+            el.classList.remove('hidden', 'animate-pop');
+            void el.offsetWidth;
+            el.classList.add('animate-pop');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateHeader(stageText, badgeColor, progress) {
+            const badge = document.getElementById('stage-badge');
+            badge.textContent = stageText;
+            badge.className = `${badgeColor} text-white text-sm sm:text-base font-black px-3.5 py-1 rounded-full shadow-sm`;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('score-display').textContent = score;
+        }
+
+        function addScore(points) {
+            score += points;
+            document.getElementById('score-display').textContent = score;
+        }
+
+        // 洗牌函數
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        // 開始遊戲
+        function startGame() {
+            playSound('click');
+            score = 0;
+            selectedNameId = null;
+            matchedPairs.clear();
+            ribbonIndex = 0;
+            document.getElementById('game-header').classList.remove('hidden');
+            initStage1();
+            updateHeader('第一關：功能圖示配對', 'bg-emerald-500', 20);
+            showScreen('screen-match');
+        }
+
+        // ==========================================
+        // 4. 第一關邏輯：圖示配對測驗
+        // ==========================================
+        function initStage1() {
+            const namesContainer = document.getElementById('match-names');
+            const iconsContainer = document.getElementById('match-icons');
+            namesContainer.innerHTML = '';
+            iconsContainer.innerHTML = '';
+            document.getElementById('match-count').textContent = '0';
+            document.getElementById('match-feedback').classList.add('hidden');
+            const nextBtn = document.getElementById('btn-to-stage2');
+            nextBtn.disabled = true;
+            nextBtn.className = "btn-game bg-gray-300 text-gray-500 font-black px-6 py-2.5 rounded-2xl border-2 border-gray-400 cursor-not-allowed";
+
+            // 產生名稱按鈕
+            shuffle(matchData).forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `name-${item.id}`;
+                btn.className = "btn-game w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-900 font-black text-base sm:text-lg py-3 px-4 rounded-2xl cursor-pointer transition-all";
+                btn.textContent = item.name;
+                btn.onclick = () => selectMatchName(item.id, btn);
+                namesContainer.appendChild(btn);
+            });
+
+            // 產生圖示按鈕
+            shuffle(matchData).forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `icon-${item.id}`;
+                btn.className = "btn-game bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 p-3 rounded-2xl cursor-pointer transition-all flex items-center justify-center";
+                btn.innerHTML = wordIcons[item.id];
+                btn.onclick = () => selectMatchIcon(item.id, btn);
+                iconsContainer.appendChild(btn);
+            });
+        }
+
+        function selectMatchName(id, btn) {
+            if (matchedPairs.has(id)) return;
+            playSound('click');
+            document.querySelectorAll('#match-names button').forEach(b => b.classList.remove('match-selected'));
+            selectedNameId = id;
+            btn.classList.add('match-selected');
+        }
+
+        function selectMatchIcon(iconId, btn) {
+            if (matchedPairs.has(iconId)) return;
+            const fb = document.getElementById('match-feedback');
+
+            if (!selectedNameId) {
+                playSound('wrong');
+                fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-base border-2 bg-amber-50 border-amber-300 text-amber-800 animate-pop";
+                fb.textContent = "💡 請先點選左邊的「功能名稱」，再來點右邊的圖示喔！";
+                return;
+            }
+
+            const nameBtn = document.getElementById(`name-${selectedNameId}`);
+            if (selectedNameId === iconId) {
+                // 配對成功
+                playSound('correct');
+                matchedPairs.add(iconId);
+                addScore(5);
+
+                nameBtn.classList.remove('match-selected', 'bg-emerald-50', 'hover:bg-emerald-100', 'cursor-pointer');
+                nameBtn.classList.add('bg-emerald-200', 'border-emerald-500', 'text-emerald-900', 'opacity-70');
+                nameBtn.innerHTML += ' ✅';
+                nameBtn.disabled = true;
+
+                btn.classList.remove('bg-sky-50', 'hover:bg-sky-100', 'cursor-pointer');
+                btn.classList.add('bg-emerald-100', 'border-emerald-500', 'opacity-70');
+                btn.disabled = true;
+
+                fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-base border-2 bg-emerald-50 border-emerald-300 text-emerald-800 animate-pop";
+                fb.textContent = "🎉 配對成功！你認識這個 Word 圖示囉！(+5分)";
+                selectedNameId = null;
+
+                document.getElementById('match-count').textContent = matchedPairs.size;
+                if (matchedPairs.size === matchData.length) {
+                    const nextBtn = document.getElementById('btn-to-stage2');
+                    nextBtn.disabled = false;
+                    nextBtn.className = "btn-game bg-gradient-to-b from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-white font-black px-6 py-2.5 rounded-2xl border-2 border-emerald-600 cursor-pointer animate-pop";
+                    fb.textContent = "🌟 太強啦！6 個圖示全部配對完成！快點右下方進入第二關！";
+                }
+            } else {
+                // 配對錯誤
+                playSound('wrong');
+                btn.classList.add('animate-shake', 'bg-rose-100', 'border-rose-400');
+                setTimeout(() => {
+                    btn.classList.remove('animate-shake', 'bg-rose-100', 'border-rose-400');
+                }, 450);
+                fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-base border-2 bg-rose-50 border-rose-300 text-rose-800 animate-pop";
+                fb.textContent = "🤔 這個圖示好像不是剛剛選的功能喔，再找找看！";
+            }
+        }
+
+        // ==========================================
+        // 5. 第二關邏輯：分頁標籤尋寶
+        // ==========================================
+        function goToStage2() {
+            playSound('click');
+            ribbonIndex = 0;
+            loadRibbonQuestion();
+            showScreen('screen-ribbon');
+        }
+
+        function loadRibbonQuestion() {
+            ribbonSolved = false;
+            const q = ribbonQuestions[ribbonIndex];
+            const progress = 45 + (ribbonIndex / ribbonQuestions.length) * 30;
+            updateHeader('第二關：分頁標籤尋寶', 'bg-amber-500', progress);
+
+            document.getElementById('ribbon-counter').textContent = `第 ${ribbonIndex + 1} / ${ribbonQuestions.length} 題`;
+            document.getElementById('ribbon-q-text').textContent = q.text;
+            document.getElementById('ribbon-q-icon').innerHTML = wordIcons[q.iconKey];
+            document.getElementById('ribbon-feedback').classList.add('hidden');
+            document.getElementById('btn-ribbon-next').classList.add('hidden');
+
+            const bar = document.getElementById('ribbon-tabs-bar');
+            bar.innerHTML = '';
+            ribbonTabs.forEach(tabName => {
+                const btn = document.createElement('button');
+                btn.className = "ribbon-tab bg-blue-100/90 text-[#2b579a] font-black text-xs sm:text-sm px-3 sm:px-4 py-2 cursor-pointer border-x border-t border-blue-200";
+                btn.textContent = tabName;
+                btn.onclick = () => checkRibbonAnswer(tabName, btn);
+                bar.appendChild(btn);
+            });
+        }
+
+        function checkRibbonAnswer(selectedTab, btn) {
+            if (ribbonSolved) return;
+            const q = ribbonQuestions[ribbonIndex];
+            const fb = document.getElementById('ribbon-feedback');
+            const fbIcon = document.getElementById('ribbon-fb-icon');
+            const fbTitle = document.getElementById('ribbon-fb-title');
+            const fbDesc = document.getElementById('ribbon-fb-desc');
+
+            if (selectedTab === q.answer) {
+                ribbonSolved = true;
+                playSound('correct');
+                addScore(6);
+
+                btn.classList.remove('bg-blue-100/90', 'text-[#2b579a]');
+                btn.classList.add('bg-emerald-400', 'text-white', 'border-emerald-500');
+
+                document.querySelectorAll('#ribbon-tabs-bar button').forEach(b => b.disabled = true);
+
+                fb.className = "rounded-2xl p-4 mb-4 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 animate-pop";
+                fbIcon.textContent = '🎉';
+                fbTitle.textContent = `答對了！就在「${q.answer}」分頁！(+6分)`;
+                fbDesc.textContent = q.explanation;
+
+                const nextBtn = document.getElementById('btn-ribbon-next');
+                nextBtn.textContent = ribbonIndex < ribbonQuestions.length - 1 ? '下一題 ➡️' : '進入第三關：戰鬥卡實戰 🔥';
+                nextBtn.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                btn.classList.add('animate-shake', 'bg-rose-200', 'text-rose-800');
+                setTimeout(() => {
+                    btn.classList.remove('animate-shake', 'bg-rose-200', 'text-rose-800');
+                }, 450);
+                fb.className = "rounded-2xl p-4 mb-4 border-2 bg-amber-50 border-amber-300 text-amber-900 animate-pop";
+                fbIcon.textContent = '💡';
+                fbTitle.textContent = `不在「${selectedTab}」分頁喔～再找找看！`;
+                fbDesc.textContent = '小提示：跟表格「結構」有關找「表格版面配置」；跟表格「顏色外框」有關找「表格設計」。';
+            }
+        }
+
+        function nextRibbonQuestion() {
+            playSound('click');
+            ribbonIndex++;
+            if (ribbonIndex < ribbonQuestions.length) {
+                loadRibbonQuestion();
+            } else {
+                initStage3();
+                updateHeader('第三關：戰鬥卡實戰與 AI 檢核', 'bg-rose-500', 82);
+                showScreen('screen-boss');
+            }
+        }
+
+        // ==========================================
+        // 6. 第三關邏輯：一鍵複製 + 截圖貼上 + AI 檢核
+        // ==========================================
+        function initStage3() {
+            const grid = document.getElementById('copy-items-grid');
+            grid.innerHTML = '';
+            copyItems.forEach(item => {
+                const row = document.createElement('div');
+                row.className = "bg-white border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm";
+                row.innerHTML = `
+                    <div class="truncate">
+                        <span class="text-xs font-bold text-sky-600 block">${item.label}</span>
+                        <span class="text-sm font-black text-gray-800">${item.text}</span>
+                    </div>
+                    <button class="copy-btn shrink-0 bg-sky-100 hover:bg-sky-200 active:bg-emerald-200 text-sky-800 font-bold text-xs px-3 py-1.5 rounded-lg border border-sky-300 cursor-pointer transition-colors">
+                        複製
+                    </button>
+                `;
+                const btn = row.querySelector('.copy-btn');
+                btn.onclick = () => copyTextToClipboard(item.text, btn);
+                grid.appendChild(row);
+            });
+        }
+
+        // 相容 iframe 的複製函數
+        function copyTextToClipboard(text, btn) {
+            playSound('click');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                btn.textContent = '已複製！';
+                btn.classList.remove('bg-sky-100', 'text-sky-800');
+                btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+                showToast(`已複製「${text}」！快去 Word 按 Ctrl+V 貼上吧！`);
+                setTimeout(() => {
+                    btn.textContent = '複製';
+                    btn.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-600');
+                    btn.classList.add('bg-sky-100', 'text-sky-800');
+                }, 1500);
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製喔');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function updateBossChecklist() {
+            playSound('click');
+        }
+
+        // 監聽全域 Ctrl+V 貼上圖片
+        window.addEventListener('paste', (event) => {
+            if (document.getElementById('screen-boss').classList.contains('hidden')) return;
+            const items = (event.clipboardData || event.originalEvent.clipboardData).items;
+            for (const item of items) {
+                if (item.type.indexOf('image') === 0) {
+                    const blob = item.getAsFile();
+                    loadPreviewImage(blob);
+                    event.preventDefault();
+                    break;
+                }
+            }
+        });
+
+        function handleImageFile(event) {
+            const file = event.target.files[0];
+            if (file) {
+                loadPreviewImage(file);
+            }
+        }
+
+        function loadPreviewImage(file) {
+            playSound('correct');
+            uploadedImageMime = file.type || 'image/png';
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                uploadedImageBase64 = dataUrl.split(',')[1];
+                document.getElementById('image-preview').src = dataUrl;
+                document.getElementById('dropzone-placeholder').classList.add('hidden');
+                document.getElementById('image-preview-wrapper').classList.remove('hidden');
+                document.getElementById('ai-result').classList.add('hidden');
+                showToast('🎉 截圖貼上成功！快點下方「讓 AI 老師檢核」吧！');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 指數退避 fetch 呼叫 Gemini API
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status !== 429 && res.status < 500) return res;
+                } catch (e) {
+                    if (i === maxRetries - 1) throw e;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+            throw new Error('連線忙碌中，請稍後再試');
+        }
+
+        // AI 老師分析截圖
+        async function analyzeWithAI() {
+            if (!uploadedImageBase64) {
+                playSound('wrong');
+                showToast('請先用小剪刀截圖並按 Ctrl+V 貼上（或上傳圖片）喔！');
+                document.getElementById('dropzone').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('dropzone').classList.remove('animate-shake'), 450);
+                return;
+            }
+
+            playSound('click');
+            const loading = document.getElementById('ai-loading');
+            const resultBox = document.getElementById('ai-result');
+            const btn = document.getElementById('btn-ai-check');
+
+            loading.classList.remove('hidden');
+            resultBox.classList.add('hidden');
+            btn.disabled = true;
+
+            const promptText = `你是一位非常溫柔、充滿鼓勵的台灣國小四年級電腦課老師。
+請檢核學生貼上的這張 Word「神奇寶貝戰鬥卡」截圖作品，看看學生有沒有做到以下 3 個重點：
+1. 表格結構與合併儲存格（有做出表格，且標題列有合併或清楚排版）
+2. 戰鬥卡文字內容（有包含寶可夢名稱/HP、屬性、招式名稱/威力值/說明等內容）
+3. 美化格式（有使用粗體、文字顏色、網底底色、或粗框線等排版技巧）
+
+請以 JSON 格式回覆，欄位必須包含：
+- starRating: 1 到 5 的整數（只要學生有認真嘗試，請大方給 4 或 5 顆星；如果完全不是表格作業才給 2-3 顆星）
+- hasTable: 布林值
+- hasContent: 布林值
+- hasFormatting: 布林值
+- comment: 用繁體中文（台灣國小生看得懂的親切語氣，約 60-90 字）給予具體的稱讚，如果有小地方可以更好，也請溫柔提示。`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: promptText },
+                        {
+                            inlineData: {
+                                mimeType: uploadedImageMime,
+                                data: uploadedImageBase64
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            starRating: { type: "INTEGER" },
+                            hasTable: { type: "BOOLEAN" },
+                            hasContent: { type: "BOOLEAN" },
+                            hasFormatting: { type: "BOOLEAN" },
+                            comment: { type: "STRING" }
+                        },
+                        required: ["starRating", "hasTable", "hasContent", "hasFormatting", "comment"]
+                    }
+                }
+            };
+
+            const apiKey = ""; // 保持空字串，執行環境會自動注入
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                const jsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) throw new Error('無法讀取 AI 回應');
+
+                const parsed = JSON.parse(jsonText);
+                finalStarRating = Math.min(5, Math.max(1, parsed.starRating || 5));
+
+                // 顯示星星
+                document.getElementById('ai-stars').textContent = '⭐'.repeat(finalStarRating) + '☆'.repeat(5 - finalStarRating);
+
+                // 顯示檢核徽章
+                const badgesDiv = document.getElementById('ai-checklist-badges');
+                badgesDiv.innerHTML = `
+                    <span class="px-3 py-1 rounded-full border ${parsed.hasTable ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'}">
+                        ${parsed.hasTable ? '✅' : '💡'} 表格與合併
+                    </span>
+                    <span class="px-3 py-1 rounded-full border ${parsed.hasContent ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'}">
+                        ${parsed.hasContent ? '✅' : '💡'} 戰鬥卡內容
+                    </span>
+                    <span class="px-3 py-1 rounded-full border ${parsed.hasFormatting ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'}">
+                        ${parsed.hasFormatting ? '✅' : '💡'} 色彩與框線美化
+                    </span>
+                `;
+
+                document.getElementById('ai-comment').textContent = parsed.comment;
+                addScore(40);
+                playSound('win');
+                resultBox.classList.remove('hidden');
+            } catch (error) {
+                playSound('wrong');
+                document.getElementById('ai-stars').textContent = '⭐⭐⭐⭐';
+                document.getElementById('ai-checklist-badges').innerHTML = '';
+                document.getElementById('ai-comment').textContent = '哎呀，AI 老師剛才網路稍微頓了一下！不過老師看到你有把截圖貼上來了，超級棒！你依然可以點擊下方按鈕領取過關徽章，或者再按一次「讓 AI 老師檢核我的作品」喔！';
+                resultBox.classList.remove('hidden');
+            } finally {
+                loading.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        // 完成遊戲進入結算畫面
+        function finishGame() {
+            playSound('win');
+            updateHeader('🎉 恭喜過關！', 'bg-amber-500', 100);
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-stars').textContent = `${finalStarRating} 顆星`;
+            showScreen('screen-result');
+        }
+
+        // 再玩一次
+        function resetGame() {
+            playSound('click');
+            uploadedImageBase64 = null;
+            document.getElementById('dropzone-placeholder').classList.remove('hidden');
+            document.getElementById('image-preview-wrapper').classList.add('hidden');
+            document.getElementById('ai-result').classList.add('hidden');
+            document.querySelectorAll('.task-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('game-header').classList.add('hidden');
+            showScreen('screen-welcome');
+        }
+    </script>
+</body>
+</html>
