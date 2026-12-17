@@ -1230,17 +1230,19 @@
 
             // 可愛的模擬 AI 檢核動畫（1.5 秒後給予具體鼓勵與星等）
             setTimeout(() => {
-                const checkedCount = document.querySelectorAll('.task-checkbox:checked').length;
-                finalStarRating = checkedCount >= 4 ? 5 : 4;
-
+                const boxes = [...document.querySelectorAll('.task-checkbox')];
+                const done = boxes.map(b => b.checked);
+                const checkedCount = done.filter(Boolean).length;
+                finalStarRating = Math.max(2, checkedCount);
+                const steps = ['插入 3 欄 × 4 列表格','第一列合併儲存格並打上標題','在第二列放入皮卡丘圖片','設定粗框線與黃色網底','文字改粗體並置中對齊'];
+                const missing = steps.filter((s,i)=>!done[i]);
                 document.getElementById('ai-stars').textContent = '⭐'.repeat(finalStarRating) + '☆'.repeat(5 - finalStarRating);
-                document.getElementById('ai-checklist-badges').innerHTML = `
-                    <span class="px-3 py-1 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">✅ 3×4 表格結構完整</span>
-                    <span class="px-3 py-1 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">✅ 皮卡丘圖片清晰</span>
-                    <span class="px-3 py-1 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">✅ 黃色網底與粗框線</span>
-                `;
-                document.getElementById('ai-comment').textContent =
-                    '哇！你的「雷電皮卡丘」戰鬥卡做得超級棒！表格結構整齊、標題合併得剛剛好，配色也很亮眼，完全展現出你已經精熟 Word 表格與「常用」工具的實力囉！快領取你的專屬大師徽章吧！';
+                document.getElementById('ai-checklist-badges').innerHTML = steps.map((s,i)=>`<span class="px-3 py-1 rounded-full border ${done[i]?'bg-emerald-100 text-emerald-800 border-emerald-300':'bg-amber-100 text-amber-800 border-amber-300'}">${done[i]?'✅':'💡'} ${s}</span>`).join('');
+                let comment;
+                if (checkedCount >= 5) comment = '哇，你的皮卡丘戰鬥卡超帥！標題合併置中、黃色網底、粗框線都做到了，圖片大小剛剛好。繼續保持，你已經是 Word 小達人啦⚡';
+                else if (checkedCount >= 3) comment = `你做得很好，已經完成 ${checkedCount} 個步驟！想拿到 5 顆星，再補 ${missing.slice(0,2).map((s,i)=>`${i+1}. ${s}`).join(' ')}。改完再貼一次給我看喔💪`;
+                else comment = `你已經勇敢開始了，很棒！我們一步一步來：先${missing[0]||'完成表格'}${missing[1]?'，再'+missing[1]:''}。完成這兩步就進步很多，加油🌼`;
+                document.getElementById('ai-comment').textContent = comment;
 
                 addScore(30);
                 playSound('win');
