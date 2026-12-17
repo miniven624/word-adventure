@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word 大挑戰第三關：雷電皮卡丘戰鬥卡</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入適合兒童閱讀的圓體字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* 按鈕立體遊戲感樣式 */
+        .btn-game {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+        /* 卡片彈入動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.94); opacity: 0; }
+            70% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* 徽章浮動動畫 */
+        @keyframes floatBadge {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+        }
+        .animate-float {
+            animation: floatBadge 3s ease-in-out infinite;
+        }
+        /* 搖晃提示動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        /* 自訂 Checkbox 樣式 */
+        .task-checkbox:checked + div .check-icon {
+            background-color: #22c55e;
+            border-color: #16a34a;
+            color: white;
+        }
+        .task-checkbox:checked + div .task-text {
+            text-decoration: line-through;
+            color: #6b7280;
+        }
+        /* Word 模擬分頁標籤樣式 */
+        .ribbon-tab {
+            transition: all 0.15s ease;
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem;
+        }
+        .ribbon-tab:hover:not(:disabled) {
+            background-color: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+        }
+        /* Toast 通知動畫 */
+        @keyframes toastSlide {
+            0% { transform: translate(-50%, 20px); opacity: 0; }
+            15% { transform: translate(-50%, 0); opacity: 1; }
+            85% { transform: translate(-50%, 0); opacity: 1; }
+            100% { transform: translate(-50%, -10px); opacity: 0; }
+        }
+        .toast-show {
+            animation: toastSlide 2s ease forwards;
+        }
+        /* 配對選中發光效果 */
+        .match-selected {
+            box-shadow: 0 0 0 4px #38bdf8;
+            transform: scale(1.03);
+            border-color: #0284c7 !important;
+        }
+    </style>
+</head>
+<body class="text-gray-800 flex flex-col items-center justify-start p-3 sm:p-6">
+
+    <!-- 浮動 Toast 提示 -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/95 text-white font-bold px-5 py-2.5 rounded-full shadow-xl z-50 text-sm sm:text-base flex items-center gap-2 whitespace-nowrap">
+        <span>✅</span>
+        <span id="toast-msg">已複製！</span>
+    </div>
+
+    <!-- 主遊戲容器 -->
+    <div class="w-full max-w-3xl mx-auto">
+
+        <!-- 頂部狀態列 (進入遊戲後顯示) -->
+        <header id="game-header" class="hidden bg-white/95 backdrop-blur-md rounded-3xl p-4 mb-5 shadow-lg border-4 border-sky-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="stage-badge" class="bg-emerald-500 text-white text-sm sm:text-base font-black px-3.5 py-1 rounded-full shadow-sm">
+                        第一關：認圖配對高手
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 bg-amber-100 border-2 border-amber-300 px-4 py-1 rounded-full">
+                    <span class="text-xl">⭐</span>
+                    <span class="font-black text-amber-700 text-base sm:text-lg">得分：<span id="score-display">0</span></span>
+                </div>
+            </div>
+            <!-- 進度條 -->
+            <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden border border-gray-300">
+                <div id="progress-bar" class="bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 h-full rounded-full transition-all duration-500 ease-out" style="width: 10%;"></div>
+            </div>
+            <div class="flex justify-between text-xs font-bold text-gray-500 mt-1 px-1">
+                <span>出發</span>
+                <span>第一關 (10題)</span>
+                <span>第二關 (10題)</span>
+                <span>第三關 戰鬥卡</span>
+                <span>過關！</span>
+            </div>
+        </header>
+
+        <!-- 畫面 1：歡迎畫面 -->
+        <section id="screen-welcome" class="bg-white rounded-[2rem] p-6 sm:p-10 shadow-2xl border-4 border-sky-300 text-center animate-pop mt-4 sm:mt-8">
+            <div class="inline-block bg-sky-100 p-4 rounded-full mb-4 shadow-inner">
+                <span class="text-6xl sm:text-7xl">🎮</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black text-sky-600 tracking-wide mb-2">
+                Word 功能大冒險
+            </h1>
+            <h2 class="text-lg sm:text-xl font-bold text-amber-500 mb-6">
+                ✨ 表格、常用工具與神奇寶貝戰鬥卡挑戰 ✨
+            </h2>
+
+            <div class="bg-sky-50 rounded-2xl p-5 mb-8 text-left border-2 border-sky-100 space-y-3 text-base sm:text-lg">
+                <p class="font-bold text-sky-800">嗨！小小冒險家 👋</p>
+                <p class="text-gray-700 leading-relaxed">
+                    歡迎來到全新升級的 Word 闖關遊戲！完成這 <span class="font-black text-rose-500">3 大關卡</span>（共 20 題測驗 + 1 張超帥實戰卡片），就能收集 <span class="font-black text-amber-500">「Word 表格與戰鬥卡大師」</span> 徽章！
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-sm font-bold">
+                    <div class="bg-white p-3 rounded-xl border-2 border-emerald-200 text-emerald-700 text-center">
+                        <div class="text-xl mb-1">🟢 第一關</div>
+                        <div>認圖配對高手<br><span class="text-xs text-emerald-500">共 10 組（2 回合）</span></div>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border-2 border-amber-200 text-amber-700 text-center">
+                        <div class="text-xl mb-1">🟡 第二關</div>
+                        <div>分頁尋寶達人<br><span class="text-xs text-amber-500">共 10 題選擇題</span></div>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border-2 border-rose-200 text-rose-700 text-center">
+                        <div class="text-xl mb-1">🔴 第三關</div>
+                        <div>雷電皮卡丘戰鬥卡<br><span class="text-xs text-rose-500">附圖片 + AI 檢核</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="btn-game bg-gradient-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-white font-black text-xl sm:text-2xl px-10 py-4 rounded-full w-full sm:w-auto border-2 border-sky-600 cursor-pointer">
+                🚀 開始闖關！
+            </button>
+        </section>
+
+        <!-- 畫面 2：第一關 認圖配對高手（共 10 組，分 2 回合） -->
+        <section id="screen-match" class="hidden bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl border-4 border-emerald-300 animate-pop">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span id="match-round-badge" class="bg-emerald-100 text-emerald-800 font-black px-4 py-1 rounded-full text-sm">
+                    Round 1：表格核心功能
+                </span>
+                <span id="match-total-counter" class="bg-sky-100 text-sky-800 font-black px-4 py-1 rounded-full text-sm">
+                    第 0 / 10 題
+                </span>
+            </div>
+
+            <div class="text-center mb-4">
+                <h2 class="text-2xl sm:text-3xl font-black text-gray-800">
+                    🟢 第一關：認圖配對高手
+                </h2>
+                <p class="text-gray-600 font-medium mt-1 text-sm sm:text-base">
+                    先點選<b>左邊的「Word 真實圖示」</b>，再點選<b>右邊對應的「功能名稱」</b>配對成功吧！
+                </p>
+            </div>
+
+            <div id="match-feedback" class="hidden rounded-2xl p-3 mb-4 text-center font-bold text-sm sm:text-base border-2"></div>
+
+            <!-- 配對兩欄區：左側 SVG 圖示，右側功能名稱 -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-5 mb-6">
+                <!-- 左欄：真實 SVG 圖示 -->
+                <div class="space-y-2.5">
+                    <div class="text-center font-black text-sky-700 bg-sky-50 py-1.5 rounded-xl text-xs sm:text-sm border border-sky-200">
+                        🎨 Word 功能圖示
+                    </div>
+                    <div id="match-icons" class="space-y-2.5">
+                        <!-- 由 JS 動態產生 -->
+                    </div>
+                </div>
+                <!-- 右欄：功能名稱 -->
+                <div class="space-y-2.5">
+                    <div class="text-center font-black text-emerald-700 bg-emerald-50 py-1.5 rounded-xl text-xs sm:text-sm border border-emerald-200">
+                        📝 功能名稱
+                    </div>
+                    <div id="match-names" class="space-y-2.5">
+                        <!-- 由 JS 動態產生 -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-3 rounded-2xl border border-gray-200">
+                <span class="font-bold text-gray-600 text-sm sm:text-base">
+                    本回合進度：<span id="match-round-count" class="text-emerald-600 font-black text-lg">0</span> / 5
+                </span>
+                <button id="btn-to-stage2" onclick="goToStage2()" disabled class="btn-game bg-gray-300 text-gray-500 font-black px-6 py-2.5 rounded-2xl border-2 border-gray-400 cursor-not-allowed">
+                    前往第二關 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- 畫面 3：第二關 Word 分頁尋寶達人（共 10 題） -->
+        <section id="screen-ribbon" class="hidden bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl border-4 border-amber-300 animate-pop">
+            <div class="flex items-center justify-between mb-3">
+                <span id="ribbon-counter" class="bg-amber-100 text-amber-800 font-black px-4 py-1 rounded-full text-sm sm:text-base">
+                    第 1 / 10 題
+                </span>
+                <span class="text-2xl">🗂️</span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-black text-gray-800 mb-1">
+                🟡 第二關：Word 分頁尋寶達人
+            </h2>
+            <p class="text-gray-600 text-sm sm:text-base font-medium mb-4">
+                這個功能藏在哪一個分頁裡？直接點擊下方模擬 Word 的<b>藍色分頁標籤</b>作答！
+            </p>
+
+            <!-- 題目情境卡片 -->
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col sm:flex-row items-center gap-4">
+                <div id="ribbon-q-icon" class="bg-white p-2.5 rounded-2xl shadow-sm border-2 border-sky-100 shrink-0">
+                    <!-- SVG icon -->
+                </div>
+                <div class="text-center sm:text-left">
+                    <div class="text-xs font-bold text-sky-600 mb-1">請問你想完成以下操作，應該點哪個分頁？</div>
+                    <div id="ribbon-q-text" class="text-lg sm:text-xl font-black text-gray-800 leading-snug">
+                        題目載入中...
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模擬 Microsoft Word Ribbon 功能列 -->
+            <div class="rounded-2xl overflow-hidden border-2 border-blue-700 shadow-lg mb-5">
+                <!-- 藍色標題列 -->
+                <div class="bg-[#2b579a] text-white text-xs sm:text-sm font-bold px-4 py-2 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-white text-[#2b579a] font-black px-1.5 py-0.5 rounded text-xs">W</span>
+                        <span>文件1 - Word (模擬練習版)</span>
+                    </div>
+                    <div class="flex gap-1.5 opacity-80">
+                        <span class="w-3 h-3 rounded-full bg-amber-300 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-300 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-rose-300 inline-block"></span>
+                    </div>
+                </div>
+                <!-- 四大分頁標籤列 -->
+                <div id="ribbon-tabs-bar" class="bg-[#2b579a] px-2 pt-1.5 flex flex-wrap gap-1.5">
+                    <!-- 由 JS 動態產生：常用、插入、表格設計、表格版面配置 -->
+                </div>
+                <!-- 模擬工具區提示 -->
+                <div class="bg-[#f3f2f1] px-4 py-3 text-center text-xs sm:text-sm font-bold text-gray-500 border-t border-gray-300">
+                    👆 請點選上方正確的 Word 分頁標籤！
+                </div>
+            </div>
+
+            <!-- 回饋訊息框 -->
+            <div id="ribbon-feedback" class="hidden rounded-2xl p-4 mb-4 border-2 animate-pop">
+                <div class="flex items-start gap-3">
+                    <span id="ribbon-fb-icon" class="text-3xl">🎉</span>
+                    <div>
+                        <p id="ribbon-fb-title" class="font-black text-base sm:text-lg mb-0.5"></p>
+                        <p id="ribbon-fb-desc" class="text-sm sm:text-base font-medium"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button id="btn-ribbon-next" onclick="nextRibbonQuestion()" class="hidden btn-game bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-white font-black px-7 py-3 rounded-2xl border-2 border-amber-600 cursor-pointer w-full sm:w-auto">
+                    下一題 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- 畫面 4：第三關 魔王實戰挑戰 — 神奇寶貝戰鬥卡 -->
+        <section id="screen-boss" class="hidden bg-white rounded-[2rem] p-5 sm:p-8 shadow-2xl border-4 border-rose-300 animate-pop space-y-6">
+            <div class="text-center">
+                <span class="inline-block bg-rose-100 text-rose-600 font-black px-4 py-1 rounded-full text-sm mb-2">
+                    🔴 終極魔王關：動手做出專屬卡片
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-gray-800">
+                    製作「雷電皮卡丘」戰鬥卡
+                </h2>
+                <p class="text-gray-600 font-medium mt-1 text-sm sm:text-base">
+                    打開電腦裡的 <b>Word</b>，插入 <b>3欄 × 4列</b> 表格完成下面這張卡片！<br>
+                    我們已經幫你準備好 <b>皮卡丘圖片</b> 與 <b>一鍵複製文字</b> 囉！
+                </p>
+            </div>
+
+            <!-- 雷電皮卡丘戰鬥卡 範例預覽 (3欄 x 4列) -->
+            <div class="bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border-4 border-amber-400 rounded-3xl p-4 sm:p-5 shadow-inner">
+                <div class="flex items-center justify-center gap-2 mb-3">
+                    <span class="text-lg">⚡</span>
+                    <span class="font-black text-amber-800 text-sm sm:text-base">目標範例：3欄 × 4列 Word 表格戰鬥卡</span>
+                </div>
+
+                <div class="bg-white p-2 sm:p-3 rounded-2xl shadow-md max-w-md mx-auto">
+                    <table class="w-full border-collapse text-sm sm:text-base" style="border: 3px solid #d97706;">
+                        <!-- 第 1 列：合併儲存格 標題與 HP -->
+                        <tr>
+                            <td colspan="3" class="bg-amber-200 px-3 py-2 font-black text-red-600 text-center text-lg sm:text-xl" style="border: 3px solid #d97706;">
+                                ⚡ 雷電皮卡丘 &nbsp;｜&nbsp; HP 120
+                            </td>
+                        </tr>
+                        <!-- 第 2 列：皮卡丘圖片 + 屬性 -->
+                        <tr>
+                            <td colspan="2" class="bg-yellow-50 p-3 text-center" style="border: 3px solid #d97706;">
+                                <div id="example-pika-slot" class="flex justify-center"></div>
+                            </td>
+                            <td class="bg-orange-50 p-2 text-center font-black text-amber-800" style="border: 3px solid #d97706;">
+                                屬性：電
+                            </td>
+                        </tr>
+                        <!-- 第 3 列：招式欄位標題 -->
+                        <tr class="bg-sky-100 text-sky-900 font-black text-center text-xs sm:text-sm">
+                            <td class="py-1.5 px-2" style="border: 3px solid #d97706;">招式：十萬伏特</td>
+                            <td class="py-1.5 px-2" style="border: 3px solid #d97706;">威力：90</td>
+                            <td class="py-1.5 px-2" style="border: 3px solid #d97706;">說明</td>
+                        </tr>
+                        <!-- 第 4 列：招式說明 (合併或跨欄) -->
+                        <tr class="text-center font-bold text-xs sm:text-sm bg-white">
+                            <td colspan="3" class="py-2.5 px-3 text-gray-800" style="border: 3px solid #d97706;">
+                                說明：發出強力電流攻擊對手！
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 可愛高畫質皮卡丘圖片：複製 & 下載區 -->
+            <div class="bg-yellow-50 border-2 border-yellow-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
+                <div id="pika-card-preview" class="bg-white p-2 rounded-2xl border-2 border-yellow-300 shadow-sm shrink-0">
+                    <!-- 高畫質可愛皮卡丘 SVG（用於顯示、轉 PNG 複製與下載） -->
+                    <svg id="pikachu-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="128" height="128" class="block">
+                        <!-- 背景圓光 -->
+                        <circle cx="120" cy="120" r="110" fill="#fef08a"/>
+                        <circle cx="120" cy="120" r="95" fill="#fef9c3"/>
+                        <!-- 閃電裝飾 -->
+                        <path d="M40 55 L52 55 L45 72 L57 72 L38 98 L44 78 L34 78 Z" fill="#f59e0b"/>
+                        <path d="M192 48 L206 48 L197 67 L211 67 L189 97 L196 74 L184 74 Z" fill="#f59e0b"/>
+                        <!-- 左耳 -->
+                        <path d="M78 96 L48 28 Q62 24 76 34 L100 84 Z" fill="#facc15" stroke="#713f12" stroke-width="5" stroke-linejoin="round"/>
+                        <path d="M62 56 L48 28 Q62 24 76 34 L79 44 Z" fill="#1f2937"/>
+                        <!-- 右耳 -->
+                        <path d="M162 96 L192 28 Q178 24 164 34 L140 84 Z" fill="#facc15" stroke="#713f12" stroke-width="5" stroke-linejoin="round"/>
+                        <path d="M178 56 L192 28 Q178 24 164 34 L161 44 Z" fill="#1f2937"/>
+                        <!-- 身體與小手 -->
+                        <ellipse cx="120" cy="182" rx="46" ry="38" fill="#facc15" stroke="#713f12" stroke-width="5"/>
+                        <ellipse cx="86" cy="178" rx="11" ry="18" transform="rotate(28 86 178)" fill="#facc15" stroke="#713f12" stroke-width="4"/>
+                        <ellipse cx="154" cy="178" rx="11" ry="18" transform="rotate(-28 154 178)" fill="#facc15" stroke="#713f12" stroke-width="4"/>
+                        <!-- 臉部 -->
+                        <ellipse cx="120" cy="126" rx="58" ry="48" fill="#facc15" stroke="#713f12" stroke-width="5"/>
+                        <!-- 眼睛 -->
+                        <circle cx="96" cy="118" r="9.5" fill="#1f2937"/>
+                        <circle cx="93" cy="114" r="3.5" fill="#ffffff"/>
+                        <circle cx="144" cy="118" r="9.5" fill="#1f2937"/>
+                        <circle cx="141" cy="114" r="3.5" fill="#ffffff"/>
+                        <!-- 紅色電氣頰 -->
+                        <circle cx="77" cy="138" r="12" fill="#ef4444"/>
+                        <circle cx="163" cy="138" r="12" fill="#ef4444"/>
+                        <!-- 鼻子 -->
+                        <ellipse cx="120" cy="129" rx="3.5" ry="2.5" fill="#1f2937"/>
+                        <!-- 微笑嘴巴 -->
+                        <path d="M107 140 Q113.5 147 120 140 Q126.5 147 133 140" fill="none" stroke="#713f12" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- 小腳 -->
+                        <ellipse cx="98" cy="214" rx="14" ry="7" fill="#facc15" stroke="#713f12" stroke-width="4"/>
+                        <ellipse cx="142" cy="214" rx="14" ry="7" fill="#facc15" stroke="#713f12" stroke-width="4"/>
+                    </svg>
+                </div>
+                <div class="flex-1 text-center sm:text-left space-y-2">
+                    <h3 class="font-black text-amber-800 text-base sm:text-lg">
+                        ⚡ 專屬可愛皮卡丘圖片
+                    </h3>
+                    <p class="text-xs sm:text-sm text-gray-700 font-medium">
+                        點「複製」直接貼進 Word 表格裡，也可以「下載」到電腦再從「插入 → 圖片」放進去喔！
+                    </p>
+                    <div class="flex flex-wrap justify-center sm:justify-start gap-2.5 pt-1">
+                        <button onclick="copyPikachuImage()" class="btn-game bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm px-4 py-2 rounded-xl border-2 border-amber-600 cursor-pointer">
+                            📋 複製皮卡丘圖片
+                        </button>
+                        <button onclick="downloadPikachuPNG()" class="btn-game bg-white hover:bg-yellow-100 text-amber-900 font-black text-xs sm:text-sm px-4 py-2 rounded-xl border-2 border-amber-400 cursor-pointer">
+                            💾 下載皮卡丘圖片 (.png)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 一鍵複製文字百寶袋 -->
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-xl">📋</span>
+                    <h3 class="font-black text-sky-800 text-base sm:text-lg">文字百寶袋（一鍵複製，不用辛苦打字！）</h3>
+                </div>
+                <div id="copy-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- 由 JS 動態產生 -->
+                </div>
+            </div>
+
+            <!-- 13 個獨立動作檢查清單 --><div class="space-y-2.5"><h3 class="font-black text-gray-800 text-base sm:text-lg flex items-center gap-2"><span>✅</span> 完成一項就打勾（共 13 項）：</h3><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">1. 插入一個 3 欄 × 4 列的表格</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">2. 把第一列三個格子合併儲存格</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">3. 貼上寶可夢名稱與 HP</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">4. 把標題改成粗體</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">5. 把標題改成紅色</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">6. 把標題置中</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">7. 插入皮卡丘圖片</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">8. 填屬性</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">9. 填招式</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">10. 填威力</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">11. 在最後一列填說明句子</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">12. 塗上喜歡的網底顏色</span></div></label><label class="block cursor-pointer"><input type="checkbox" class="task-checkbox hidden" onchange="updateBossChecklist()"><div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-gray-200 hover:border-rose-300 bg-white transition-all"><div class="check-icon w-6 h-6 rounded-lg border-2 border-gray-300 flex items-center justify-center font-black text-transparent text-sm shrink-0">✓</div><span class="task-text font-bold text-gray-700 text-sm sm:text-base">13. 把框線加粗</span></div></label></div>
+            <!-- 截圖貼上與 AI 批改區 -->
+            <div class="bg-gradient-to-br from-purple-50 to-fuchsia-50 border-4 border-purple-300 rounded-3xl p-4 sm:p-6">
+                <div class="text-center mb-4">
+                    <span class="inline-block bg-purple-200 text-purple-800 font-black px-3 py-0.5 rounded-full text-xs mb-1">
+                        🤖 AI 老師批改區
+                    </span>
+                    <h3 class="text-xl sm:text-2xl font-black text-purple-900">
+                        用小剪刀截圖，貼上請 AI 老師檢查！
+                    </h3>
+                    <p class="text-xs sm:text-sm text-purple-700 font-medium mt-1">
+                        按鍵盤 <b>Win + Shift + S</b> 剪下你的 Word 戰鬥卡，再按 <b>Ctrl + V</b> 貼在下面！
+                    </p>
+                </div>
+
+                <div id="dropzone" tabindex="0" onclick="document.getElementById('image-upload').click()"
+                     class="bg-white border-4 border-dashed border-purple-300 hover:border-purple-500 rounded-2xl p-6 text-center cursor-pointer transition-all focus:outline-none focus:ring-4 focus:ring-purple-200">
+                    <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageFile(event)">
+                    <div id="dropzone-placeholder">
+                        <div class="text-5xl mb-2">✂️📋</div>
+                        <p class="font-black text-purple-800 text-base sm:text-lg">
+                            點這裡按 <span class="bg-purple-100 px-2 py-0.5 rounded">Ctrl + V</span> 貼上截圖
+                        </p>
+                        <p class="text-xs sm:text-sm text-gray-500 font-bold mt-1">
+                            （也可以點擊這裡「選擇圖片檔案上傳」）
+                        </p>
+                    </div>
+                    <div id="image-preview-wrapper" class="hidden space-y-3">
+                        <img id="image-preview" src="" alt="你的 Word 戰鬥卡截圖" class="max-h-64 mx-auto rounded-xl shadow-md border-2 border-purple-200">
+                        <p class="text-xs font-bold text-emerald-600">✅ 截圖已成功放好囉！（點擊圖片可更換）</p>
+                    </div>
+                </div>
+
+                <div class="text-center mt-5">
+                    <button id="btn-ai-check" onclick="analyzeWithAI()" class="btn-game bg-gradient-to-b from-purple-500 to-fuchsia-600 hover:from-purple-400 hover:to-fuchsia-500 text-white font-black text-lg sm:text-xl px-8 py-3.5 rounded-full border-2 border-purple-700 cursor-pointer w-full sm:w-auto">
+                        🤖 請 AI 老師幫我檢查！
+                    </button>
+                </div>
+
+                <div id="ai-loading" class="hidden mt-5 bg-white rounded-2xl p-5 text-center border-2 border-purple-200">
+                    <div class="inline-block animate-spin text-4xl mb-2">🔍</div>
+                    <p class="font-black text-purple-800 text-base">AI 老師正在仔細檢查你的表格結構、皮卡丘圖片與配色...</p>
+                </div>
+
+                <div id="ai-result" class="hidden mt-5 bg-white rounded-2xl p-5 border-4 border-emerald-300 shadow-md animate-pop space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-100 pb-3">
+                        <div class="font-black text-lg text-emerald-700">👩‍🏫 AI 老師的評語</div>
+                        <div id="ai-stars" class="text-2xl tracking-wider">⭐⭐⭐⭐⭐</div>
+                    </div>
+                    <div id="ai-checklist-badges" class="flex flex-wrap gap-2 text-xs sm:text-sm font-bold"></div>
+                    <p id="ai-comment" class="text-gray-700 font-medium leading-relaxed text-sm sm:text-base bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"></p>
+                    <div class="text-center pt-2">
+                        <button onclick="finishGame()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white font-black text-lg px-8 py-3 rounded-full border-2 border-orange-600 cursor-pointer">
+                            🏆 領取「Word 表格與戰鬥卡大師」徽章！
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 畫面 5：過關結算畫面 -->
+        <section id="screen-result" class="hidden bg-white rounded-[2rem] p-6 sm:p-10 shadow-2xl border-4 border-amber-300 text-center animate-pop mt-4">
+            <div class="text-3xl mb-2">🎊 🎉 ⚡</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-amber-500 mb-2">
+                恭喜你！全部過關啦！
+            </h2>
+            <p class="text-gray-600 font-bold text-lg mb-6">
+                你完成了 20 題挑戰與超帥的皮卡丘戰鬥卡！
+            </p>
+
+            <!-- 閃亮過關徽章 -->
+            <div class="relative inline-block my-4 animate-float">
+                <div class="w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 p-2 shadow-2xl mx-auto flex items-center justify-center border-4 border-yellow-100">
+                    <div class="w-full h-full rounded-full border-4 border-dashed border-white/80 flex flex-col items-center justify-center bg-amber-400/30 px-2">
+                        <span class="text-5xl mb-1">🏆</span>
+                        <span class="text-white font-black text-base sm:text-lg leading-tight drop-shadow-md">Word 表格與<br>戰鬥卡大師</span>
+                    </div>
+                </div>
+                <span class="absolute -top-2 -right-2 text-3xl">✨</span>
+                <span class="absolute bottom-2 -left-4 text-3xl">⚡</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto my-8">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
+                    <div class="text-sm font-bold text-sky-600 mb-1">總得分</div>
+                    <div id="final-score" class="text-3xl font-black text-sky-700">100</div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
+                    <div class="text-sm font-bold text-emerald-600 mb-1">AI 老師評等</div>
+                    <div id="final-stars" class="text-2xl font-black text-amber-500">5 顆星</div>
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-white font-black text-xl px-10 py-4 rounded-full w-full sm:w-auto border-2 border-orange-500 cursor-pointer">
+                🔄 再玩一次
+            </button>
+        </section>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Web Audio API 可愛音效系統
+        // ==========================================
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function playTone(freq, duration, type = 'sine', startTime = 0) {
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
+                gain.gain.setValueAtTime(0.12, ctx.currentTime + startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + startTime);
+                osc.stop(ctx.currentTime + startTime + duration);
+            } catch (e) {}
+        }
+        function playSound(name) {
+            if (name === 'click') playTone(520, 0.08, 'triangle', 0);
+            else if (name === 'correct') {
+                playTone(523.25, 0.12, 'triangle', 0);
+                playTone(659.25, 0.12, 'triangle', 0.1);
+                playTone(783.99, 0.22, 'triangle', 0.2);
+            } else if (name === 'wrong') {
+                playTone(220, 0.18, 'sawtooth', 0);
+                playTone(185, 0.25, 'sawtooth', 0.15);
+            } else if (name === 'win') {
+                playTone(523.25, 0.14, 'triangle', 0);
+                playTone(659.25, 0.14, 'triangle', 0.12);
+                playTone(783.99, 0.14, 'triangle', 0.24);
+                playTone(1046.5, 0.45, 'triangle', 0.36);
+            }
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden', 'toast-show');
+            void toast.offsetWidth;
+            toast.classList.add('toast-show');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+        }
+
+        // ==========================================
+        // 2. Word 真實感 SVG 圖示庫（共 12 個）
+        // ==========================================
+        const wordIcons = {
+            insertTable: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="10" width="36" height="28" rx="2" fill="#e0f2fe" stroke="#2b579a" stroke-width="2.5"/>
+                    <rect x="6" y="10" width="36" height="7" fill="#2b579a"/>
+                    <line x1="18" y1="17" x2="18" y2="38" stroke="#2b579a" stroke-width="2"/>
+                    <line x1="30" y1="17" x2="30" y2="38" stroke="#2b579a" stroke-width="2"/>
+                    <line x1="6" y1="24" x2="42" y2="24" stroke="#2b579a" stroke-width="2"/>
+                    <line x1="6" y1="31" x2="42" y2="31" stroke="#2b579a" stroke-width="2"/>
+                </svg>`,
+            mergeCells: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="10" width="36" height="28" rx="2" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+                    <rect x="6" y="18" width="36" height="12" fill="#dbeafe" stroke="#2b579a" stroke-width="2.5"/>
+                    <line x1="18" y1="10" x2="18" y2="18" stroke="#475569" stroke-width="2"/>
+                    <line x1="30" y1="10" x2="30" y2="18" stroke="#475569" stroke-width="2"/>
+                    <line x1="18" y1="30" x2="18" y2="38" stroke="#475569" stroke-width="2"/>
+                    <line x1="30" y1="30" x2="30" y2="38" stroke="#475569" stroke-width="2"/>
+                    <path d="M13 24H21M18 21L21 24L18 27" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M35 24H27M30 21L27 24L30 27" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`,
+            alignCenter: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="3" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+                    <rect x="18" y="18" width="12" height="12" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+                    <line x1="18" y1="6" x2="18" y2="42" stroke="#cbd5e1" stroke-width="2"/>
+                    <line x1="30" y1="6" x2="30" y2="42" stroke="#cbd5e1" stroke-width="2"/>
+                    <line x1="6" y1="18" x2="42" y2="18" stroke="#cbd5e1" stroke-width="2"/>
+                    <line x1="6" y1="30" x2="42" y2="30" stroke="#cbd5e1" stroke-width="2"/>
+                </svg>`,
+            shading: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <path d="M14 22L24 10L34 22L24 32L14 22Z" fill="#e2e8f0" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M18 17C18 17 20 10 24 10" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M34 23C37 26 39 29 36 32C33 34 31 30 34 23Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+                    <rect x="8" y="36" width="32" height="6" rx="1.5" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+                </svg>`,
+            borders: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="8" y="8" width="32" height="32" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
+                    <line x1="24" y1="8" x2="24" y2="40" stroke="#1e293b" stroke-width="2.5"/>
+                    <line x1="8" y1="24" x2="40" y2="24" stroke="#1e293b" stroke-width="2.5"/>
+                </svg>`,
+            bold: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                    <text x="24" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="30" fill="#0f172a">B</text>
+                </svg>`,
+            italic: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+                    <text x="24" y="34" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="30" fill="#0f172a">I</text>
+                </svg>`,
+            underline: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+                    <text x="24" y="31" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="25" fill="#0f172a">U</text>
+                    <line x1="13" y1="36" x2="35" y2="36" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>`,
+            fontColor: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                    <text x="24" y="30" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="26" fill="#0f172a">A</text>
+                    <rect x="10" y="34" width="28" height="6" rx="1.5" fill="#ef4444"/>
+                </svg>`,
+            bullets: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="6" width="36" height="36" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+                    <circle cx="14" cy="15" r="2.8" fill="#15803d"/>
+                    <line x1="21" y1="15" x2="36" y2="15" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="14" cy="24" r="2.8" fill="#15803d"/>
+                    <line x1="21" y1="24" x2="36" y2="24" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="14" cy="33" r="2.8" fill="#15803d"/>
+                    <line x1="21" y1="33" x2="36" y2="33" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                </svg>`,
+            copyPaste: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="10" y="10" width="18" height="22" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                    <rect x="19" y="16" width="19" height="22" rx="2" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>
+                    <line x1="23" y1="23" x2="34" y2="23" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="23" y1="29" x2="32" y2="29" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`,
+            insertImage: `
+                <svg viewBox="0 0 48 48" class="w-11 h-11 mx-auto" fill="none">
+                    <rect x="6" y="10" width="36" height="28" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+                    <circle cx="16" cy="19" r="3.5" fill="#facc15"/>
+                    <path d="M8 34 L19 22 L27 30 L33 24 L40 34 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>`
+        };
+
+        // ==========================================
+        // 3. 完整題庫（第一關 10 組 + 第二關 10 題）
+        // ==========================================
+        const matchRounds = [
+            {
+                title: 'Round 1：表格核心功能（5 組）',
+                items: [
+                    { id: 'insertTable', name: '插入表格' },
+                    { id: 'mergeCells', name: '合併儲存格' },
+                    { id: 'alignCenter', name: '垂直與水平置中' },
+                    { id: 'shading', name: '網底填色' },
+                    { id: 'borders', name: '框線設定' }
+                ]
+            },
+            {
+                title: 'Round 2：「常用」分頁基礎功能（5 組）',
+                items: [
+                    { id: 'bold', name: '粗體' },
+                    { id: 'italic', name: '斜體' },
+                    { id: 'underline', name: '底線' },
+                    { id: 'fontColor', name: '文字色彩' },
+                    { id: 'bullets', name: '項目符號' }
+                ]
+            }
+        ];
+
+        const ribbonTabs = ['常用', '插入', '表格設計', '表格版面配置'];
+
+        const ribbonQuestions = [
+            {
+                text: '想在文章中新增一個 3x4 的功課表，應該點哪個分頁？',
+                iconKey: 'insertTable',
+                answer: '插入',
+                explanation: '答對了！想要新增表格，就是點「插入」→「表格」喔！'
+            },
+            {
+                text: '想把功課表中「午休時間」的幾個格子合併成一格，應該點哪個分頁？',
+                iconKey: 'mergeCells',
+                answer: '表格版面配置',
+                explanation: '太棒了！「合併儲存格」屬於表格結構調整，都在「表格版面配置」！'
+            },
+            {
+                text: '想把「國語課」三個字改成粗體、紅色、放大字體，應該點哪個分頁？',
+                iconKey: 'fontColor',
+                answer: '常用',
+                explanation: '完全正確！字型大小、粗體、文字顏色都在最常用的「常用」分頁！'
+            },
+            {
+                text: '想幫表格的第一列塗上漂亮的淺黃色「網底」，應該點哪個分頁？',
+                iconKey: 'shading',
+                answer: '表格設計',
+                explanation: '沒錯！油漆桶「網底」用來打扮表格顏色，在「表格設計」分頁裡！'
+            },
+            {
+                text: '想讓表格裡面的文字「水平置中又垂直置中」，應該點哪個分頁？',
+                iconKey: 'alignCenter',
+                answer: '表格版面配置',
+                explanation: '厲害！九宮格的「垂直與水平置中」就在「表格版面配置」裡面！'
+            },
+            {
+                text: '想把表格外面的「框線」變粗一點，應該點哪個分頁？',
+                iconKey: 'borders',
+                answer: '表格設計',
+                explanation: '答對了！設定框線粗細、顏色與樣式都在「表格設計」喔！'
+            },
+            {
+                text: '想幫週末旅遊清單加上圓點「項目符號」，應該點哪個分頁？',
+                iconKey: 'bullets',
+                answer: '常用',
+                explanation: '超棒！段落清單用的「項目符號」就在「常用」分頁的段落區！'
+            },
+            {
+                text: '想把「標題文字」置中對齊，或調整行距不要太擠，應該點哪個分頁？',
+                iconKey: 'bold',
+                answer: '常用',
+                explanation: '沒錯！段落對齊方式和行距設定，通通都在「常用」分頁！'
+            },
+            {
+                text: '想把剛剛打好的字「複製」或「貼上」，或使用「複製格式」刷子，應該點哪個分頁？',
+                iconKey: 'copyPaste',
+                answer: '常用',
+                explanation: '答對了！剪貼簿功能（複製、貼上、複製格式）就在「常用」的最左邊！'
+            },
+            {
+                text: '想在戰鬥卡表格裡面插入一張可愛的皮卡丘「圖片」，應該點哪個分頁？',
+                iconKey: 'insertImage',
+                answer: '插入',
+                explanation: '恭喜答對最後一題！只要是加東西（表格、圖片、圖案），都是去「插入」分頁！'
+            }
+        ];
+
+        const copyItems = [
+            { label: '寶可夢名稱', text: '雷電皮卡丘' },
+            { label: '生命值', text: 'HP 120' },
+            { label: '屬性', text: '屬性：電' },
+            { label: '招式名稱', text: '招式：十萬伏特' },
+            { label: '威力值', text: '威力：90' },
+            { label: '招式說明', text: '說明：發出強力電流攻擊對手！' }
+        ];
+
+        // 遊戲狀態變數
+        let score = 0;
+        let currentMatchRound = 0;
+        let roundMatchedCount = 0;
+        let totalMatchedCount = 0;
+        let selectedIconId = null;
+
+        let ribbonIndex = 0;
+        let ribbonSolved = false;
+
+        let uploadedImageBase64 = null;
+        let uploadedImageMime = 'image/png';
+        let finalStarRating = 5;
+
+        // 畫面切換
+        function showScreen(screenId) {
+            ['screen-welcome', 'screen-match', 'screen-ribbon', 'screen-boss', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            const el = document.getElementById(screenId);
+            el.classList.remove('hidden', 'animate-pop');
+            void el.offsetWidth;
+            el.classList.add('animate-pop');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateHeader(stageText, badgeColor, progress) {
+            const badge = document.getElementById('stage-badge');
+            badge.textContent = stageText;
+            badge.className = `${badgeColor} text-white text-sm sm:text-base font-black px-3.5 py-1 rounded-full shadow-sm`;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('score-display').textContent = score;
+        }
+
+        function addScore(points) {
+            score += points;
+            document.getElementById('score-display').textContent = score;
+        }
+
+        function shuffle(arr) {
+            return [...arr].sort(() => Math.random() - 0.5);
+        }
+
+        function startGame() {
+            playSound('click');
+            score = 0;
+            currentMatchRound = 0;
+            totalMatchedCount = 0;
+            ribbonIndex = 0;
+            document.getElementById('game-header').classList.remove('hidden');
+            loadMatchRound(0);
+            updateHeader('第一關：認圖配對高手', 'bg-emerald-500', 10);
+            showScreen('screen-match');
+        }
+
+        // ==========================================
+        // 4. 第一關邏輯：10 組圖示配對（2 回合）
+        // ==========================================
+        function loadMatchRound(roundIdx) {
+            currentMatchRound = roundIdx;
+            roundMatchedCount = 0;
+            selectedIconId = null;
+            const round = matchRounds[roundIdx];
+
+            document.getElementById('match-round-badge').textContent = round.title;
+            document.getElementById('match-total-counter').textContent = `第 ${totalMatchedCount} / 10 題`;
+            document.getElementById('match-round-count').textContent = '0';
+            document.getElementById('match-feedback').classList.add('hidden');
+
+            const iconsBox = document.getElementById('match-icons');
+            const namesBox = document.getElementById('match-names');
+            iconsBox.innerHTML = '';
+            namesBox.innerHTML = '';
+
+            // 左側：真實感 Word 圖示
+            shuffle(round.items).forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `icon-${item.id}`;
+                btn.dataset.matched = 'false';
+                btn.className = "btn-game w-full bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 p-2 rounded-2xl cursor-pointer transition-all flex items-center justify-center";
+                btn.innerHTML = wordIcons[item.id];
+                btn.onclick = () => selectMatchIcon(item.id, btn);
+                iconsBox.appendChild(btn);
+            });
+
+            // 右側：功能名稱
+            shuffle(round.items).forEach(item => {
+                const btn = document.createElement('button');
+                btn.id = `name-${item.id}`;
+                btn.dataset.matched = 'false';
+                btn.className = "btn-game w-full h-[64px] bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-900 font-black text-sm sm:text-base px-2 rounded-2xl cursor-pointer transition-all flex items-center justify-center text-center";
+                btn.textContent = item.name;
+                btn.onclick = () => selectMatchName(item.id, btn);
+                namesBox.appendChild(btn);
+            });
+
+            const nextBtn = document.getElementById('btn-to-stage2');
+            nextBtn.disabled = true;
+            nextBtn.className = "btn-game bg-gray-300 text-gray-500 font-black px-6 py-2.5 rounded-2xl border-2 border-gray-400 cursor-not-allowed";
+        }
+
+        function selectMatchIcon(id, btn) {
+            if (btn.dataset.matched === 'true') return;
+            playSound('click');
+            document.querySelectorAll('#match-icons button').forEach(b => b.classList.remove('match-selected'));
+            selectedIconId = id;
+            btn.classList.add('match-selected');
+        }
+
+        function selectMatchName(nameId, btn) {
+            if (btn.dataset.matched === 'true') return;
+            const fb = document.getElementById('match-feedback');
+
+            if (!selectedIconId) {
+                playSound('wrong');
+                fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-sm sm:text-base border-2 bg-amber-50 border-amber-300 text-amber-800 animate-pop";
+                fb.textContent = "💡 請先點選左邊的「Word 功能圖示」，再來點右邊的名稱喔！";
+                return;
+            }
+
+            const iconBtn = document.getElementById(`icon-${selectedIconId}`);
+            if (selectedIconId === nameId) {
+                playSound('correct');
+                roundMatchedCount++;
+                totalMatchedCount++;
+                addScore(3);
+
+                iconBtn.dataset.matched = 'true';
+                iconBtn.classList.remove('match-selected', 'bg-sky-50', 'hover:bg-sky-100');
+                iconBtn.classList.add('bg-emerald-100', 'border-emerald-500', 'opacity-75');
+                iconBtn.disabled = true;
+
+                btn.dataset.matched = 'true';
+                btn.classList.remove('bg-emerald-50', 'hover:bg-emerald-100');
+                btn.classList.add('bg-emerald-200', 'border-emerald-500', 'text-emerald-900', 'opacity-80');
+                btn.innerHTML = `${btn.textContent} ✅`;
+                btn.disabled = true;
+
+                selectedIconId = null;
+                document.getElementById('match-round-count').textContent = roundMatchedCount;
+                document.getElementById('match-total-counter').textContent = `第 ${totalMatchedCount} / 10 題`;
+                updateHeader('第一關：認圖配對高手', 'bg-emerald-500', 10 + totalMatchedCount * 2.5);
+
+                if (roundMatchedCount === 5) {
+                    if (currentMatchRound === 0) {
+                        fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-sm sm:text-base border-2 bg-sky-50 border-sky-300 text-sky-800 animate-pop";
+                        fb.textContent = "🎉 Round 1 完成！馬上自動進入 Round 2：「常用」分頁基礎功能！";
+                        setTimeout(() => loadMatchRound(1), 1100);
+                    } else {
+                        fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-sm sm:text-base border-2 bg-emerald-50 border-emerald-400 text-emerald-900 animate-pop";
+                        fb.textContent = "🌟 超級強！10 組配對全部成功！快點右下方進入第二關！";
+                        const nextBtn = document.getElementById('btn-to-stage2');
+                        nextBtn.disabled = false;
+                        nextBtn.className = "btn-game bg-gradient-to-b from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-white font-black px-6 py-2.5 rounded-2xl border-2 border-emerald-600 cursor-pointer animate-pop";
+                    }
+                } else {
+                    fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-sm sm:text-base border-2 bg-emerald-50 border-emerald-300 text-emerald-800 animate-pop";
+                    fb.textContent = "🎉 配對成功！(+3分)";
+                }
+            } else {
+                playSound('wrong');
+                btn.classList.add('animate-shake', 'bg-rose-100', 'border-rose-400');
+                setTimeout(() => btn.classList.remove('animate-shake', 'bg-rose-100', 'border-rose-400'), 450);
+                fb.className = "rounded-2xl p-3 mb-4 text-center font-bold text-sm sm:text-base border-2 bg-rose-50 border-rose-300 text-rose-800 animate-pop";
+                fb.textContent = "🤔 這個名稱跟左邊選的圖示不太一樣喔，再找找看！";
+            }
+        }
+
+        // ==========================================
+        // 5. 第二關邏輯：10 題分頁尋寶
+        // ==========================================
+        function goToStage2() {
+            playSound('click');
+            ribbonIndex = 0;
+            loadRibbonQuestion();
+            showScreen('screen-ribbon');
+        }
+
+        function loadRibbonQuestion() {
+            ribbonSolved = false;
+            const q = ribbonQuestions[ribbonIndex];
+            const progress = 38 + (ribbonIndex / ribbonQuestions.length) * 38;
+            updateHeader('第二關：分頁尋寶達人', 'bg-amber-500', progress);
+
+            document.getElementById('ribbon-counter').textContent = `第 ${ribbonIndex + 1} / 10 題`;
+            document.getElementById('ribbon-q-text').textContent = q.text;
+            document.getElementById('ribbon-q-icon').innerHTML = wordIcons[q.iconKey];
+            document.getElementById('ribbon-feedback').classList.add('hidden');
+            document.getElementById('btn-ribbon-next').classList.add('hidden');
+
+            const bar = document.getElementById('ribbon-tabs-bar');
+            bar.innerHTML = '';
+            ribbonTabs.forEach(tabName => {
+                const btn = document.createElement('button');
+                btn.className = "ribbon-tab bg-blue-100/95 text-[#2b579a] font-black text-xs sm:text-sm px-3.5 sm:px-5 py-2 cursor-pointer border-x border-t border-blue-200";
+                btn.textContent = tabName;
+                btn.onclick = () => checkRibbonAnswer(tabName, btn);
+                bar.appendChild(btn);
+            });
+        }
+
+        function checkRibbonAnswer(selectedTab, btn) {
+            if (ribbonSolved) return;
+            const q = ribbonQuestions[ribbonIndex];
+            const fb = document.getElementById('ribbon-feedback');
+            const fbIcon = document.getElementById('ribbon-fb-icon');
+            const fbTitle = document.getElementById('ribbon-fb-title');
+            const fbDesc = document.getElementById('ribbon-fb-desc');
+
+            if (selectedTab === q.answer) {
+                ribbonSolved = true;
+                playSound('correct');
+                addScore(4);
+
+                btn.classList.remove('bg-blue-100/95', 'text-[#2b579a]');
+                btn.classList.add('bg-emerald-400', 'text-white', 'border-emerald-500');
+                document.querySelectorAll('#ribbon-tabs-bar button').forEach(b => b.disabled = true);
+
+                fb.className = "rounded-2xl p-4 mb-4 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 animate-pop";
+                fbIcon.textContent = '🎉';
+                fbTitle.textContent = `答對了！就在「${q.answer}」分頁！(+4分)`;
+                fbDesc.textContent = q.explanation;
+
+                const nextBtn = document.getElementById('btn-ribbon-next');
+                nextBtn.textContent = ribbonIndex < ribbonQuestions.length - 1 ? '下一題 ➡️' : '進入第三關：戰鬥卡實戰 🔥';
+                nextBtn.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                btn.classList.add('animate-shake', 'bg-rose-200', 'text-rose-800');
+                setTimeout(() => btn.classList.remove('animate-shake', 'bg-rose-200', 'text-rose-800'), 450);
+                fb.className = "rounded-2xl p-4 mb-4 border-2 bg-amber-50 border-amber-300 text-amber-900 animate-pop";
+                fbIcon.textContent = '💡';
+                fbTitle.textContent = `不在「${selectedTab}」分頁喔～再選一次看看！`;
+                fbDesc.textContent = '小提示：文字/段落/複製貼上找「常用」；加表格或圖片找「插入」；表格顏色與框線找「表格設計」；合併與置中找「表格版面配置」。';
+            }
+        }
+
+        function nextRibbonQuestion() {
+            playSound('click');
+            ribbonIndex++;
+            if (ribbonIndex < ribbonQuestions.length) {
+                loadRibbonQuestion();
+            } else {
+                initStage3();
+                updateHeader('第三關：皮卡丘戰鬥卡實戰', 'bg-rose-500', 80);
+                showScreen('screen-boss');
+            }
+        }
+
+        // ==========================================
+        // 6. 第三關邏輯：皮卡丘圖片複製/下載 + 文字複製 + AI 檢核
+        // ==========================================
+        function initStage3() {
+            // 複製一份縮小版皮卡丘到範例表格內
+            const slot = document.getElementById('example-pika-slot');
+            const origSvg = document.getElementById('pikachu-svg');
+            if (slot && origSvg) {
+                const clone = origSvg.cloneNode(true);
+                clone.removeAttribute('id');
+                clone.setAttribute('width', '90');
+                clone.setAttribute('height', '90');
+                slot.innerHTML = '';
+                slot.appendChild(clone);
+            }
+
+            const grid = document.getElementById('copy-items-grid');
+            grid.innerHTML = '';
+            copyItems.forEach(item => {
+                const row = document.createElement('div');
+                row.className = "bg-white border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm";
+                row.innerHTML = `
+                    <div class="truncate">
+                        <span class="text-xs font-bold text-sky-600 block">${item.label}</span>
+                        <span class="text-sm font-black text-gray-800">${item.text}</span>
+                    </div>
+                    <button class="copy-btn shrink-0 bg-sky-100 hover:bg-sky-200 active:bg-emerald-200 text-sky-800 font-bold text-xs px-3 py-1.5 rounded-lg border border-sky-300 cursor-pointer transition-colors">
+                        一鍵複製文字
+                    </button>
+                `;
+                const btn = row.querySelector('.copy-btn');
+                btn.onclick = () => copyTextToClipboard(item.text, btn);
+                grid.appendChild(row);
+            });
+        }
+
+        // 將 SVG 轉為 PNG Blob（供複製與下載使用）
+        function svgToPngBlob(svgEl, size = 480) {
+            return new Promise((resolve, reject) => {
+                const serializer = new XMLSerializer();
+                const svgStr = serializer.serializeToString(svgEl);
+                const img = new Image();
+                const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(svgBlob);
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, size, size);
+                    URL.revokeObjectURL(url);
+                    canvas.toBlob(blob => {
+                        if (blob) resolve(blob);
+                        else reject(new Error('無法轉換圖片'));
+                    }, 'image/png');
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('圖片載入失敗'));
+                };
+                img.src = url;
+            });
+        }
+
+        async function copyPikachuImage() {
+            playSound('click');
+            const svgEl = document.getElementById('pikachu-svg');
+            try {
+                const blob = await svgToPngBlob(svgEl, 480);
+                if (navigator.clipboard && window.ClipboardItem) {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    playSound('correct');
+                    showToast('已複製皮卡丘圖片！快去 Word 按 Ctrl+V 貼上吧！');
+                } else {
+                    throw new Error('瀏覽器不支援');
+                }
+            } catch (e) {
+                playSound('wrong');
+                showToast('瀏覽器限制直接複製圖片，請點旁邊「下載皮卡丘圖片 (.png)」喔！');
+            }
+        }
+
+        async function downloadPikachuPNG() {
+            playSound('click');
+            const svgEl = document.getElementById('pikachu-svg');
+            try {
+                const blob = await svgToPngBlob(svgEl, 480);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '雷電皮卡丘.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                playSound('correct');
+                showToast('已下載「雷電皮卡丘.png」！去 Word 插入圖片吧！');
+            } catch (e) {
+                showToast('下載失敗，請再試一次喔！');
+            }
+        }
+
+        function copyTextToClipboard(text, btn) {
+            playSound('click');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                btn.textContent = '已複製！';
+                btn.classList.remove('bg-sky-100', 'text-sky-800');
+                btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+                showToast(`已複製「${text}」！`);
+                setTimeout(() => {
+                    btn.textContent = '一鍵複製文字';
+                    btn.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-600');
+                    btn.classList.add('bg-sky-100', 'text-sky-800');
+                }, 1500);
+            } catch (err) {
+                showToast('複製失敗，請手動選取喔');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function updateBossChecklist() {
+            playSound('click');
+        }
+
+        // 監聽全域 Ctrl+V 貼上圖片
+        window.addEventListener('paste', (event) => {
+            if (document.getElementById('screen-boss').classList.contains('hidden')) return;
+            const items = (event.clipboardData || event.originalEvent.clipboardData).items;
+            for (const item of items) {
+                if (item.type.indexOf('image') === 0) {
+                    loadPreviewImage(item.getAsFile());
+                    event.preventDefault();
+                    break;
+                }
+            }
+        });
+
+        function handleImageFile(event) {
+            const file = event.target.files[0];
+            if (file) loadPreviewImage(file);
+        }
+
+        function loadPreviewImage(file) {
+            playSound('correct');
+            uploadedImageMime = file.type || 'image/png';
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                uploadedImageBase64 = dataUrl.split(',')[1];
+                document.getElementById('image-preview').src = dataUrl;
+                document.getElementById('dropzone-placeholder').classList.add('hidden');
+                document.getElementById('image-preview-wrapper').classList.remove('hidden');
+                document.getElementById('ai-result').classList.add('hidden');
+                showToast('🎉 截圖貼上成功！點下方「請 AI 老師幫我檢查！」');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyzeWithAI() {
+            if (!uploadedImageBase64) {
+                playSound('wrong');
+                showToast('請先用小剪刀截圖並按 Ctrl+V 貼上（或上傳圖片）喔！');
+                document.getElementById('dropzone').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('dropzone').classList.remove('animate-shake'), 450);
+                return;
+            }
+
+            playSound('click');
+            const loading = document.getElementById('ai-loading');
+            const resultBox = document.getElementById('ai-result');
+            const btn = document.getElementById('btn-ai-check');
+
+            loading.classList.remove('hidden');
+            resultBox.classList.add('hidden');
+            btn.disabled = true;
+
+            // 可愛的模擬 AI 檢核動畫（1.5 秒後給予具體鼓勵與星等）
+            setTimeout(() => {
+                const boxes = [...document.querySelectorAll('.task-checkbox')];
+                const done = boxes.map(b => b.checked);
+                const checkedCount = done.filter(Boolean).length;
+                finalStarRating = Math.round(checkedCount / 13 * 5);
+                const steps = ["插入一個 3 欄 × 4 列的表格", "把第一列三個格子合併儲存格", "貼上寶可夢名稱與 HP", "把標題改成粗體", "把標題改成紅色", "把標題置中", "插入皮卡丘圖片", "填屬性", "填招式", "填威力", "在最後一列填說明句子", "塗上喜歡的網底顏色", "把框線加粗"];
+                const missing = steps.filter((s,i)=>!done[i]);
+                document.getElementById('ai-stars').textContent = '⭐'.repeat(finalStarRating) + '☆'.repeat(5 - finalStarRating);
+                document.getElementById('ai-checklist-badges').innerHTML = steps.map((s,i)=>`<span class="px-3 py-1 rounded-full border ${done[i]?'bg-emerald-100 text-emerald-800 border-emerald-300':'bg-amber-100 text-amber-800 border-amber-300'}">${done[i]?'✅':'💡'} ${s}</span>`).join('');
+                let comment;
+                if (checkedCount >= 13) comment = '哇，你的皮卡丘戰鬥卡超帥！標題合併置中、黃色網底、粗框線都做到了，圖片大小剛剛好。繼續保持，你已經是 Word 小達人啦⚡';
+                else if (checkedCount >= 7) comment = `你做得很好，已經完成 ${checkedCount} 個步驟！想拿到 5 顆星，再補 ${missing.slice(0,2).map((s,i)=>`${i+1}. ${s}`).join(' ')}。改完再貼一次給我看喔💪`;
+                else comment = `你已經勇敢開始了，很棒！我們一步一步來：先${missing[0]||'完成表格'}${missing[1]?'，再'+missing[1]:''}。完成這兩步就進步很多，加油🌼`;
+                document.getElementById('ai-comment').textContent = comment;
+
+                addScore(30);
+                playSound('win');
+                loading.classList.add('hidden');
+                resultBox.classList.remove('hidden');
+                btn.disabled = false;
+            }, 1500);
+        }
+
+        function finishGame() {
+            playSound('win');
+            updateHeader('🎉 恭喜過關！', 'bg-amber-500', 100);
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-stars').textContent = `${finalStarRating} 顆星`;
+            showScreen('screen-result');
+        }
+
+        function resetGame() {
+            playSound('click');
+            uploadedImageBase64 = null;
+            document.getElementById('dropzone-placeholder').classList.remove('hidden');
+            document.getElementById('image-preview-wrapper').classList.add('hidden');
+            document.getElementById('ai-result').classList.add('hidden');
+            document.querySelectorAll('.task-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('game-header').classList.add('hidden');
+            location.reload();
+        }
+        window.addEventListener('DOMContentLoaded',()=>{document.getElementById('game-header').classList.remove('hidden');initStage3();updateHeader('第三關：皮卡丘戰鬥卡實戰','bg-rose-500',80);showScreen('screen-boss');});
+    </script>
+</body>
+</html>
