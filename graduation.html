@@ -183,11 +183,12 @@ function render(){syncLoginBtn();
  if(teacher){
   const pending=messages.filter(m=>m.status==='pending');
   document.getElementById('teacherWho').textContent=`${teacher}老師的審核工作台`;
-  document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則（實測階段可管理全部測試學生；正式版只看自己班）· 審核完成立即派送`;
+  document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則 · 老師權限：可看所有留言（實測階段）· 審核完成立即派送`;
   document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=findP(m.from),t=findP(m.to);
    return `<div class="card"><label style="font-size:22px"><input type="checkbox" class="approveChk" value="${messages.indexOf(m)}" style="width:26px;height:26px;vertical-align:middle"> 核可</label><br><b>留言者：${f.cls||''}${String(f.seat||'').padStart(2,'0')} ${nick(f.name)}　→　被留言者：${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}</b><p>${m.text}</p>${m.audio?`<audio controls src="${m.audio}" style="width:100%"></audio>`:''}
    <div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
   if(pending.length)document.getElementById('reviewList').innerHTML+='<button class="btn" style="width:100%;font-size:24px" onclick="approveChecked()">✅ 一鍵通過已勾選</button>';
+  document.getElementById('reviewList').innerHTML+='<h3>所有留言（共 '+messages.length+' 則）</h3>'+messages.map(m=>{const f=findP(m.from),t=findP(m.to);return `<div class="bubble" style="margin:8px 0">${f.cls||''}${String(f.seat||'').padStart(2,'0')} ${nick(f.name)} → ${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`;}).join('');
  }
 }
 function pickClass(c){selClass=c;selTo=null;render();}
