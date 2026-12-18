@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六年級畢業時光留言牆（測試版）</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;background:#fff7fb;color:#333;margin:0;font-size:19px;line-height:1.6}
+header{background:linear-gradient(135deg,#ffd6e7,#cdeffd);padding:26px;text-align:center}
+h1{margin:0;font-size:36px}.sub{color:#666}
+nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px}
+nav button,.btn{background:#e75480;color:#fff;border:0;border-radius:14px;padding:13px 22px;font-size:20px;font-weight:700;cursor:pointer}
+nav button.alt{background:#fff;color:#e75480;border:2px solid #e75480}
+main{max-width:900px;margin:auto;padding:10px 18px 60px}
+.card{background:#fff;border-radius:22px;padding:24px;margin:16px 0;box-shadow:0 4px 20px #0001}
+.cloud{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.bubble{background:#fff0f6;border-radius:20px;padding:14px 18px;box-shadow:0 2px 10px #0001}
+.bubble:nth-child(3n){background:#eaf4ff}.bubble:nth-child(4n){background:#eafff1}
+.big{font-size:26px}.pink{background:#ffe3ee}.green{background:#e2f7e8}.blue{background:#e3f0ff}
+select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;border:1px solid #ccc;box-sizing:border-box;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.person{background:#fff;border:2px solid #eee;border-radius:16px;padding:16px;text-align:center;cursor:pointer}
+.person.done{background:#ffe3ee;border-color:#e75480}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1}
+.hidden{display:none}.heart{color:#e75480;font-weight:700}
+</style></head><body>
+<header><h1>🌼 六年級畢業時光留言牆</h1><div class="sub">測試版 · 感謝週 · 畢業倒數進行中 🐱</div></header>
+<nav>
+<button onclick="show('home')">留言牆首頁</button>
+<button class="alt" onclick="show('student')">學生測試帳號</button>
+<button class="alt" onclick="show('teacher')">教師管理（單一簽入）</button>
+<button class="alt" onclick="show('capsule')">時光膠囊</button>
+</nav>
+<main>
+<section id="home">
+<div class="card blue"><b class="big">本週主題：感謝週</b><br>謝謝陪你長大的每一個人。越新的留言越上面，被按讚多的也會跑到前面唷。</div>
+<div class="card"><div class="cloud" id="cloud"></div></div>
+<div class="card green" id="progress"></div>
+</section>
+
+<section id="student" class="hidden">
+<div class="card"><b class="big">選一個測試帳號登入</b>
+<div class="grid" id="accounts"></div></div>
+<div class="card hidden" id="studentPanel">
+<b class="big" id="who"></b><div id="myProgress"></div>
+<p>我要留言給：</p><select id="recipient"></select>
+<textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…"></textarea>
+<button class="btn" onclick="sendMsg()">送出留言（老師審核後派送）</button>
+<div id="sentList"></div>
+</div></section>
+
+<section id="teacher" class="hidden">
+<div class="card" id="teacherLogin"><b class="big">教師管理介面</b>
+<p>請用校務系統單一簽入登入，登入後會先看到自己班級的審核工作台。</p>
+<a class="btn" id="teacherBtn" href="#" style="display:block;text-align:center;text-decoration:none">用新北市教師帳號登入</a></div>
+<div class="card hidden" id="teacherPanel"><b class="big" id="teacherWho"></b>
+<div class="blue card" id="teacherStats"></div><div id="reviewList"></div></div>
+</section>
+
+<section id="capsule" class="hidden">
+<div class="card pink"><b class="big">🎁 時光膠囊</b>
+<p>錄約 30 秒語音給一年後的自己。隔年六月到七月底前開啟，先播清水國小時光膠囊儀式動畫，再播你的聲音，動畫和語音都可以下載。</p>
+<p>測試帳號裡的 2 位「畢業生」可以直接體驗開啟膠囊。</p>
+<button class="btn" onclick="alert('🌼 清水國小時光膠囊開啟中…（測試動畫）\n接著播放一年前錄下的聲音。')">▶ 開啟膠囊（畢業生測試）</button></div>
+</section>
+</main>
+<script>
+const students=[
+{id:'S01',name:'小安',cls:'601',type:'在校生'},{id:'S02',name:'小庭',cls:'601',type:'在校生'},
+{id:'S03',name:'阿哲',cls:'602',type:'在校生'},{id:'S04',name:'小晴',cls:'603',type:'在校生'},
+{id:'G01',name:'學長小宇',cls:'去年畢業',type:'畢業生'},{id:'G02',name:'學姐小涵',cls:'去年畢業',type:'畢業生'}];
+let messages=JSON.parse(localStorage.getItem('gw_msgs')||'null')||[
+{from:'S02',to:'S01',text:'謝謝你陪我練大隊接力！',likes:3,status:'approved',time:Date.now()-3600e3},
+{from:'S03',to:'S04',text:'祝你國中也交到好朋友',likes:1,status:'approved',time:Date.now()-7200e3},
+{from:'S01',to:'S02',text:'謝謝你借我彩色筆',likes:0,status:'pending',time:Date.now()-600e3}];
+let me=null;
+const save=()=>localStorage.setItem('gw_msgs',JSON.stringify(messages));
+const nameOf=id=>(students.find(s=>s.id===id)||{}).name||id;
+function show(id){['home','student','teacher','capsule'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));render();}
+function render(){
+ const approved=messages.filter(m=>m.status==='approved').sort((a,b)=>(b.time-a.time)+(b.likes-a.likes)*3600e3);
+ document.getElementById('cloud').innerHTML=approved.map(m=>`<div class="bubble" style="font-size:${19+m.likes*2}px">${m.text}<br><small>${nameOf(m.from)} <span class="heart">♥ ${m.likes}</span></small></div>`).join('')||'還沒有留言';
+ const done=students.filter(s=>s.type==='在校生'&&new Set(messages.filter(m=>m.from===s.id&&m.status!=='returned').map(m=>m.to)).size>=3).length;
+ document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 4 人（測試資料）`;
+ document.getElementById('accounts').innerHTML=students.map(s=>`<div class="person ${me&&me.id===s.id?'done':''}" onclick="loginAs('${s.id}')"><div style="font-size:34px">${s.type==='畢業生'?'🎓':'🧒'}</div><b>${s.name}</b><br>${s.cls}<br><small>${s.type}測試帳號</small></div>`).join('');
+ if(me){
+  document.getElementById('studentPanel').classList.remove('hidden');
+  document.getElementById('who').textContent=`${me.name}（${me.cls}）的個人頁`;
+  const sent=new Set(messages.filter(m=>m.from===me.id).map(m=>m.to));
+  document.getElementById('myProgress').innerHTML=`已送給 ${sent.size} 人，送滿 3 人就完成小葉子 🍃　本週按讚點數：5 點`;
+  document.getElementById('recipient').innerHTML=students.filter(s=>s.id!==me.id&&s.type==='在校生').map(s=>`<option value="${s.id}">${sent.has(s.id)?'💗':'🤍'} ${s.cls} ${s.name}${sent.has(s.id)?'（再送會覆蓋舊留言）':''}</option>`).join('');
+  document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>`<div class="bubble" style="margin:8px 0">給 ${nameOf(m.to)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`).join('');
+ }
+ const pending=messages.filter(m=>m.status==='pending');
+ document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則 · 審核完成立即派送 · 22:00–07:30 學生暫停留言，老師可隨時審查`;
+ document.getElementById('reviewList').innerHTML=pending.map((m,i)=>`<div class="card"><b>${nameOf(m.from)} → ${nameOf(m.to)}</b><p>${m.text}</p><div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`).join('')||'<p>目前沒有待審核留言 🎉</p>';
+}
+function loginAs(id){me=students.find(s=>s.id===id);render();}
+function sendMsg(){const to=document.getElementById('recipient').value;const text=document.getElementById('msg').value.trim();if(!text)return alert('先寫一句話唷');
+ messages=messages.filter(m=>!(m.from===me.id&&m.to===to));messages.push({from:me.id,to,text,likes:0,status:'pending',time:Date.now()});save();document.getElementById('msg').value='';render();alert('送出了，老師審核後就會派送 🌼');}
+function review(i,st){messages[i].status=st;save();render();}
+// 教師單一簽入
+const returnTo=location.origin+location.pathname;
+const p=new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.claimed_id':'http://specs.openid.net/auth/2.0/identifier_select','openid.identity':'http://specs.openid.net/auth/2.0/identifier_select','openid.return_to':returnTo,'openid.realm':location.origin,'openid.ns.sreg':'http://openid.net/extensions/sreg/1.1','openid.sreg.required':'nickname,fullname,email,postcode,country,language,timezone'});
+document.getElementById('teacherBtn').href='https://openid.ntpc.edu.tw/OpenId/Provider?'+p.toString();
+const q=new URLSearchParams(location.search);
+if(q.get('openid.mode')==='id_res'){
+ document.getElementById('teacherLogin').classList.add('hidden');
+ document.getElementById('teacherPanel').classList.remove('hidden');
+ document.getElementById('teacherWho').textContent=`${q.get('openid.sreg.fullname')||'老師'}老師的班級工作台（${q.get('openid.sreg.country')||''}）`;
+ show('teacher');
+}
+render();
+</script></body></html>
