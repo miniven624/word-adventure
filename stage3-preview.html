@@ -1251,7 +1251,6 @@
                 const steps = ["插入一個 3 欄 × 4 列的表格", "把第一列三個格子合併儲存格", "貼上「火焰小火龍＋自己的名字」與 HP", "把標題改成粗體", "把標題改成紅色", "把標題置中", "插入小火龍圖片（不是範例的皮卡丘）", "填屬性", "填招式", "填威力", "在最後一列填說明句子", "塗上喜歡的網底顏色", "把框線加粗"];
                 const missing = steps.filter((s,i)=>!done[i]);
                 document.getElementById('ai-stars').textContent = '⭐'.repeat(finalStarRating) + '☆'.repeat(5 - finalStarRating);
-                document.getElementById('ai-checklist-badges').innerHTML = steps.map((s,i)=>`<span class="px-3 py-1 rounded-full border ${done[i]?'bg-emerald-100 text-emerald-800 border-emerald-300':'bg-amber-100 text-amber-800 border-amber-300'}">${done[i]?'✅':'💡'} ${s}</span>`).join('');
                 let comment;
                 if (checkedCount >= 13) comment = '哇，你的小火龍戰鬥卡超帥，標題還有自己的名字！標題合併置中、黃色網底、粗框線都做到了，圖片大小剛剛好。繼續保持，你已經是 Word 小達人啦🔥';
                 else if (checkedCount >= 7) comment = `你做得很好，已經完成 ${checkedCount} 個步驟！想拿到 5 顆星，再補 ${missing.slice(0,2).map((s,i)=>`${i+1}. ${s}`).join(' ')}。改完再貼一次給我看喔💪`;
