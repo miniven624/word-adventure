@@ -518,7 +518,7 @@
                     <div id="ai-checklist-badges" class="flex flex-wrap gap-2 text-xs sm:text-sm font-bold"></div>
                     <p id="ai-comment" class="text-gray-700 font-medium leading-relaxed text-sm sm:text-base bg-emerald-50 p-3.5 rounded-xl border border-emerald-200"></p>
                     <div class="text-center pt-2">
-                        <button onclick="finishGame()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white font-black text-lg px-8 py-3 rounded-full border-2 border-orange-600 cursor-pointer">
+                        <button id="badge-btn" onclick="finishGame()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white font-black text-lg px-8 py-3 rounded-full border-2 border-orange-600 cursor-pointer">
                             🏆 領取「Word 表格與戰鬥卡大師」徽章！
                         </button>
                     </div>
@@ -1258,11 +1258,11 @@
                 else if(checkedCount===0) comment='這張不是妳的小火龍戰鬥卡唷：不可以直接拿老師的範例作品（皮卡丘），請做「火焰小火龍＋自己的名字」，插入小火龍圖片後再截圖檢查。妳一定做得到，加油🌼'; else comment=`你已經勇敢開始了，很棒！先${missing[0]||'完成表格'}${missing[1]?'，再'+missing[1]:''}，加油🌼`;
                 document.getElementById('ai-comment').textContent = comment;
 
-                addScore(30);
+                if(finalStarRating>0)addScore(30);
                 playSound('win');
                 loading.classList.add('hidden');
                 resultBox.classList.remove('hidden');
-                btn.disabled = false;
+                btn.disabled = false;document.getElementById('badge-btn').style.display=finalStarRating>0?'':'none';
             }, 1500);
         }
 
