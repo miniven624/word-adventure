@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教師單一簽入測試</title>
+<style>body{font-family:"Microsoft JhengHei",sans-serif;background:#fff7fb;color:#333;margin:0;padding:24px;font-size:20px;line-height:1.6}.card{max-width:760px;margin:auto;background:#fff;border-radius:24px;padding:28px;box-shadow:0 4px 24px #0001}h1{font-size:34px}.btn{display:block;text-align:center;background:#e75480;color:#fff;text-decoration:none;font-size:26px;font-weight:700;padding:18px;border-radius:16px;margin:24px 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #eee;padding:12px;word-break:break-all}td:first-child{width:34%;font-weight:700;color:#b03a5b}.note{background:#eaf4ff;border-radius:14px;padding:14px}</style></head>
+<body><div class="card"><h1>🌼 教師單一簽入測試</h1>
+<p>按下面按鈕，會跳到新北市教育局登入頁。請在教育局頁面登入並同意授權，跳回來後這裡會列出實際收到的資料。</p>
+<a class="btn" id="login" href="#">用新北市教師帳號登入</a>
+<p class="note">密碼只在教育局頁面輸入，這個測試頁不會收到、也不會保存密碼。出生日期和性別不會要求。</p>
+<div id="result"></div></div>
+<script>
+const returnTo=location.origin+location.pathname;
+const fields='nickname,fullname,email,postcode,country,language,timezone';
+const p=new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.claimed_id':'http://specs.openid.net/auth/2.0/identifier_select','openid.identity':'http://specs.openid.net/auth/2.0/identifier_select','openid.return_to':returnTo,'openid.realm':location.origin,'openid.ns.sreg':'http://openid.net/extensions/sreg/1.1','openid.sreg.required':fields});
+document.getElementById('login').href='https://openid.ntpc.edu.tw/OpenId/Provider?'+p.toString();
+const q=new URLSearchParams(location.search);
+if(q.get('openid.mode')){
+ const labels={'openid.sreg.fullname':'姓名','openid.sreg.nickname':'暱稱','openid.sreg.email':'公務信箱','openid.sreg.postcode':'識別碼','openid.sreg.country':'單位／學校','openid.sreg.language':'年班座號','openid.sreg.timezone':'授權資訊（身分／職務）','openid.claimed_id':'登入身分網址','openid.identity':'身分識別','openid.mode':'回傳狀態'};
+ let rows='';
+ for(const [k,label] of Object.entries(labels)){let v=q.get(k);if(v){if(k.includes('email')||k.includes('postcode'))v=v.slice(0,2)+'•••'+v.slice(-2);rows+='<tr><td>'+label+'</td><td>'+v.replace(/[<>&"]/g,'')+'</td></tr>';}}
+ document.getElementById('result').innerHTML='<h2>✅ 登入回來了，收到這些資料</h2><table>'+rows+'</table><p>截圖給噗噗看就好，信箱和識別碼已遮住一部分。</p>';
+}
+</script></body></html>
