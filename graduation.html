@@ -40,7 +40,9 @@ select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;
 <div class="grid" id="accounts"></div></div>
 <div class="card hidden" id="studentPanel">
 <b class="big" id="who"></b><div id="myProgress"></div>
-<p>我要留言給：</p><select id="recipient"></select>
+<p>先選畢業班級：</p><div class="grid" id="classGrid"></div>
+<p>再選座號與小名：</p><div class="grid" id="seatGrid"></div>
+<input type="hidden" id="recipient">
 <textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…"></textarea>
 <button class="btn" onclick="sendMsg()">送出留言（老師審核後派送）</button>
 <div id="sentList"></div>
@@ -63,37 +65,50 @@ select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;
 </main>
 <script>
 const students=[
-{id:'S01',name:'小安',cls:'601',type:'在校生'},{id:'S02',name:'小庭',cls:'601',type:'在校生'},
-{id:'S03',name:'阿哲',cls:'602',type:'在校生'},{id:'S04',name:'小晴',cls:'603',type:'在校生'},
-{id:'G01',name:'學長小宇',cls:'去年畢業',type:'畢業生'},{id:'G02',name:'學姐小涵',cls:'去年畢業',type:'畢業生'}];
+{id:'S01',name:'王小安',cls:'501',seat:1,type:'在校生'},{id:'S02',name:'李小庭',cls:'502',seat:2,type:'在校生'},
+{id:'S03',name:'陳阿哲',cls:'503',seat:3,type:'在校生'},{id:'S04',name:'林小晴',cls:'504',seat:4,type:'在校生'},
+{id:'G01',name:'張小宇',cls:'601',seat:1,type:'畢業生'},{id:'G02',name:'黃小涵',cls:'602',seat:2,type:'畢業生'}];
+// 15 個畢業班假名冊：每班先放 3 位示範座號
+const roster=[];
+const surnames=['王','李','陳','林','張','黃','劉','蔡','楊','許','鄭','謝','郭','洪','曾'];
+const given=['安','庭','哲','晴','宇','涵','翔','怡','傑','欣','豪','婷','凱','玲','宏'];
+for(let c=1;c<=15;c++){for(let seat=1;seat<=3;seat++){const i=(c+seat)%15;roster.push({id:'R'+c+'_'+seat,name:surnames[i]+'小'+given[i],cls:'6'+String(c).padStart(2,'0'),seat,type:'畢業生'});}}
+const nick=n=>'小'+n.slice(-1);
 let messages=JSON.parse(localStorage.getItem('gw_msgs')||'null')||[
 {from:'S02',to:'S01',text:'謝謝你陪我練大隊接力！',likes:3,status:'approved',time:Date.now()-3600e3},
 {from:'S03',to:'S04',text:'祝你國中也交到好朋友',likes:1,status:'approved',time:Date.now()-7200e3},
 {from:'S01',to:'S02',text:'謝謝你借我彩色筆',likes:0,status:'pending',time:Date.now()-600e3}];
-let me=null;
+let me=null;let selClass=null;let selTo=null;
 const save=()=>localStorage.setItem('gw_msgs',JSON.stringify(messages));
-const nameOf=id=>(students.find(s=>s.id===id)||{}).name||id;
+const nameOf=id=>{const s=students.find(x=>x.id===id)||roster.find(x=>x.id===id);return s?nick(s.name):id;};
 function show(id){['home','student','teacher','capsule'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));render();}
 function render(){
  const approved=messages.filter(m=>m.status==='approved').sort((a,b)=>(b.time-a.time)+(b.likes-a.likes)*3600e3);
  document.getElementById('cloud').innerHTML=approved.map(m=>`<div class="bubble" style="font-size:${19+m.likes*2}px">${m.text}<br><small>${nameOf(m.from)} <span class="heart">♥ ${m.likes}</span></small></div>`).join('')||'還沒有留言';
- const done=students.filter(s=>s.type==='在校生'&&new Set(messages.filter(m=>m.from===s.id&&m.status!=='returned').map(m=>m.to)).size>=3).length;
- document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 4 人（測試資料）`;
+ const done=students.filter(s=>s.type==='畢業生'&&new Set(messages.filter(m=>m.from===s.id&&m.status!=='returned').map(m=>m.to)).size>=3).length;
+ document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 2 人（測試帳號）（測試資料）`;
  document.getElementById('accounts').innerHTML=students.map(s=>`<div class="person ${me&&me.id===s.id?'done':''}" onclick="loginAs('${s.id}')"><div style="font-size:34px">${s.type==='畢業生'?'🎓':'🧒'}</div><b>${s.name}</b><br>${s.cls}<br><small>${s.type}測試帳號</small></div>`).join('');
  if(me){
   document.getElementById('studentPanel').classList.remove('hidden');
   document.getElementById('who').textContent=`${me.name}（${me.cls}）的個人頁`;
   const sent=new Set(messages.filter(m=>m.from===me.id).map(m=>m.to));
   document.getElementById('myProgress').innerHTML=`已送給 ${sent.size} 人，送滿 3 人就完成小葉子 🍃　本週按讚點數：5 點`;
-  document.getElementById('recipient').innerHTML=students.filter(s=>s.id!==me.id&&s.type==='在校生').map(s=>`<option value="${s.id}">${sent.has(s.id)?'💗':'🤍'} ${s.cls} ${s.name}${sent.has(s.id)?'（再送會覆蓋舊留言）':''}</option>`).join('');
+  // 在校生（五年級）只能選畢業生；畢業生（六年級）只能選同學
+  const classes=[...new Set(roster.map(r=>r.cls))];
+  document.getElementById('classGrid').innerHTML=classes.map(c=>`<div class="person ${selClass===c?'done':''}" onclick="pickClass('${c}')"><b>${c} 班</b></div>`).join('');
+  const list=roster.filter(r=>r.cls===selClass&&r.id!==me.id);
+  document.getElementById('seatGrid').innerHTML=selClass?list.map(r=>`<div class="person ${selTo===r.id?'done':''}" onclick="pickSeat('${r.id}')">${sent.has(r.id)?'💗':'🤍'}<br><b>${r.seat} 號</b><br>${nick(r.name)}${sent.has(r.id)?'<br><small>再送覆蓋舊留言</small>':''}</div>`).join(''):'<p>先點上面的班級唷</p>';
+  document.getElementById('recipient').value=selTo||'';
   document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>`<div class="bubble" style="margin:8px 0">給 ${nameOf(m.to)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`).join('');
  }
  const pending=messages.filter(m=>m.status==='pending');
  document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則 · 審核完成立即派送 · 22:00–07:30 學生暫停留言，老師可隨時審查`;
  document.getElementById('reviewList').innerHTML=pending.map((m,i)=>`<div class="card"><b>${nameOf(m.from)} → ${nameOf(m.to)}</b><p>${m.text}</p><div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`).join('')||'<p>目前沒有待審核留言 🎉</p>';
 }
-function loginAs(id){me=students.find(s=>s.id===id);render();}
-function sendMsg(){const to=document.getElementById('recipient').value;const text=document.getElementById('msg').value.trim();if(!text)return alert('先寫一句話唷');
+function loginAs(id){me=students.find(s=>s.id===id);selClass=null;selTo=null;render();}
+function pickClass(c){selClass=c;selTo=null;render();}
+function pickSeat(id){selTo=id;render();}
+function sendMsg(){const to=document.getElementById('recipient').value;const text=document.getElementById('msg').value.trim();if(!to)return alert('先選班級，再選座號唷');if(!text)return alert('先寫一句話唷');
  messages=messages.filter(m=>!(m.from===me.id&&m.to===to));messages.push({from:me.id,to,text,likes:0,status:'pending',time:Date.now()});save();document.getElementById('msg').value='';render();alert('送出了，老師審核後就會派送 🌼');}
 function review(i,st){messages[i].status=st;save();render();}
 // 教師單一簽入
