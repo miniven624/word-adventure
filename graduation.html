@@ -111,10 +111,10 @@ let recAudio=null,recorder=null,recChunks=[];
 const save=()=>localStorage.setItem('gw_msgs2',JSON.stringify(messages));
 const findP=id=>students.find(x=>x.id===id)||roster.find(x=>x.id===id)||{};
 function show(id){['home','mine','capsule'].forEach(x=>{document.getElementById(x).classList.toggle('hidden',x!==id);const b=document.getElementById('nav-'+x);b.style.background=x===id?'#e75480':'#fff';b.style.color=x===id?'#fff':'#e75480';b.style.border='2px solid #e75480';});render();}
-const bgm=new Audio('https://bgm.kurashi-dougu-memo.com/_emdash/api/media/file/01M9HB6FP8SYQZY90543H5CSPF.mp3');
-bgm.loop=true;bgm.volume=0.45;
+const bgm=new Audio('graduation-bgm.mp3');
+bgm.loop=true;bgm.volume=0.7;
 function toggleMusic(){const b=document.getElementById('musicBtn');
- if(bgm.paused){bgm.play();b.textContent='♫ 暫停音樂';}else{bgm.pause();b.textContent='♫ 播放音樂';}}
+ if(bgm.paused){bgm.play().then(()=>b.textContent='♫ 暫停音樂').catch(()=>alert('音樂載入中，請再按一次播放唷')) ;}else{bgm.pause();b.textContent='♫ 播放音樂';}}
 function loginBtnClick(){if(me||teacher){me=null;teacher=null;document.getElementById('whoami').textContent='尚未登入';show('home');}else openLogin();}
 function syncLoginBtn(){document.getElementById('loginBtn').textContent=(me||teacher)?'登出':'登入';}
 function openGuide(){const m=document.getElementById('modal');m.style.display='flex';
