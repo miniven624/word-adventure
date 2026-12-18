@@ -1180,7 +1180,7 @@
                     btn.textContent = '一鍵複製文字';
                     btn.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-600');
                     btn.classList.add('bg-sky-100', 'text-sky-800');
-                }, 1500);
+                }).catch(()=>{document.getElementById('ai-comment').textContent='檢查失敗，請再貼一次。妳一定做得到，加油🌼';loading.classList.add('hidden');resultBox.classList.remove('hidden');btn.disabled=false;});
             } catch (err) {
                 showToast('複製失敗，請手動選取喔');
             }
@@ -1244,11 +1244,10 @@
             btn.disabled = true;
 
             // 可愛的模擬 AI 檢核動畫（1.5 秒後給予具體鼓勵與星等）
-            setTimeout(() => {
+            fetch('https://teaching-backend.fiven-be9.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:uploadedImageBase64})}).then(r=>r.json()).then(ai=>{
                 const boxes = [...document.querySelectorAll('.task-checkbox')];
-                const done = boxes.map(b => b.checked);
-                const checkedCount = done.filter(Boolean).length;
-                finalStarRating = Math.round(checkedCount / 13 * 5);
+                const checkedCount = ai.completed||0; const done = Array(13).fill(false).map((_,i)=>i<checkedCount);
+                finalStarRating = ai.stars||0;
                 const steps = ["插入一個 3 欄 × 4 列的表格", "把第一列三個格子合併儲存格", "貼上「火焰小火龍＋自己的名字」與 HP", "把標題改成粗體", "把標題改成紅色", "把標題置中", "插入小火龍圖片（不是範例的皮卡丘）", "填屬性", "填招式", "填威力", "在最後一列填說明句子", "塗上喜歡的網底顏色", "把框線加粗"];
                 const missing = steps.filter((s,i)=>!done[i]);
                 document.getElementById('ai-stars').textContent = '⭐'.repeat(finalStarRating) + '☆'.repeat(5 - finalStarRating);
@@ -1263,7 +1262,7 @@
                 loading.classList.add('hidden');
                 resultBox.classList.remove('hidden');
                 btn.disabled = false;document.getElementById('badge-btn').style.display=finalStarRating>0?'':'none';
-            }, 1500);
+            }).catch(()=>{document.getElementById('ai-comment').textContent='檢查失敗，請再貼一次。妳一定做得到，加油🌼';loading.classList.add('hidden');resultBox.classList.remove('hidden');btn.disabled=false;});
         }
 
         function finishGame() {
