@@ -115,6 +115,8 @@ function teacherLogin(){
  location.href='https://openid.ntpc.edu.tw/OpenId/Provider?'+p.toString();
 }
 function render(){
+ document.getElementById('nav-capsule').style.display=(me&&me.type==='在校生')?'none':'';
+ if(me&&me.type==='在校生'&&!document.getElementById('capsule').classList.contains('hidden'))show('mine');
  const approved=messages.filter(m=>m.status==='approved').sort((a,b)=>(b.time-a.time)+(b.likes-a.likes)*3600e3);
  document.getElementById('cloud').innerHTML=approved.map(m=>{const f=findP(m.from),t=findP(m.to);
   const canLike=me&&me.type==='畢業生';const mine=me&&(liked[me.id]||[]).includes(messages.indexOf(m));
