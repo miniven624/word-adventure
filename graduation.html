@@ -184,6 +184,7 @@ async function toggleCapRec(){
  if(!me){alert('先登入學生帳號唷');openLogin();return;}
  const btn=document.getElementById('capRecBtn');
  if(capRecorder&&capRecorder.state==='recording'){capRecorder.stop();return;}
+ if(capVersions[me.id]&&capVersions[me.id].list.length>=5){alert('已經有 5 個版本了，請先選一個版本按「刪除」刪掉，才能錄新版本唷');return;}
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
  capRecorder=new MediaRecorder(stream);capChunks=[];
  capRecorder.ondataavailable=e=>capChunks.push(e.data);
@@ -191,13 +192,16 @@ async function toggleCapRec(){
   const blob=new Blob(capChunks,{type:capRecorder.mimeType});const r=new FileReader();
   r.onload=()=>{capVersions[me.id]=capVersions[me.id]||{list:[],sealed:-1};
    capVersions[me.id].list.push({audio:r.result,time:new Date().toLocaleString('zh-TW')});
-   if(capVersions[me.id].list.length>5)capVersions[me.id].list.shift();
    localStorage.setItem('gw_capsule',JSON.stringify(capVersions));render();};
   r.readAsDataURL(blob);};
  capRecorder.start();btn.textContent='⏹️ 錄音中…按這裡停止';
  setTimeout(()=>{if(capRecorder&&capRecorder.state==='recording')capRecorder.stop();},30000);
  }catch(e){alert('麥克風打不開，請允許瀏覽器使用麥克風唷');}
 }
+function delCap(i){if(!confirm('確定刪除版本 '+(i+1)+' 嗎？刪掉就不能復原唷'))return;
+ const d=capVersions[me.id];d.list.splice(i,1);
+ if(d.sealed===i)d.sealed=-1;else if(d.sealed>i)d.sealed--;
+ localStorage.setItem('gw_capsule',JSON.stringify(capVersions));render();}
 function sealCap(i){capVersions[me.id].sealed=i;localStorage.setItem('gw_capsule',JSON.stringify(capVersions));render();alert('封入時光膠囊了 🎁 截止前還可以改選其他版本。');}
 function openCapsule(){const d=capVersions[me&&me.id];if(!d||d.sealed<0)return alert('還沒有封入的版本唷');
  alert('🌼 清水國小時光膠囊開啟中…（測試動畫）');new Audio(d.list[d.sealed].audio).play();}
@@ -210,7 +214,8 @@ function renderCapsule(){
  const d=capVersions[me.id]||{list:[],sealed:-1};
  el.innerHTML=d.list.length?d.list.map((v,i)=>`<div class="card ${d.sealed===i?'green':''}"><b>版本 ${i+1}</b> <small>${v.time}</small>${d.sealed===i?'　🎁 已封入':''}
  <audio controls src="${v.audio}" style="width:100%"></audio>
- <button class="btn" ${d.sealed===i?'disabled style="background:#ccc"':''} onclick="sealCap(${i})">${d.sealed===i?'已封入時光膠囊':'封入時光膠囊'}</button></div>`).join(''):'<p>還沒有版本，按上面錄第一個吧。</p>';
+ <div class="row"><button class="btn" ${d.sealed===i?'disabled style="background:#ccc"':''} onclick="sealCap(${i})">${d.sealed===i?'已封入時光膠囊':'封入時光膠囊'}</button>
+<button class="btn" style="background:#999" onclick="delCap(${i})">🗑️ 刪除這個版本</button></div></div>`).join(''):'<p>還沒有版本，按上面錄第一個吧。</p>';
 }
 const q=new URLSearchParams(location.search);
 if(q.get('openid.mode')==='id_res'){
