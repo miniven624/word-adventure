@@ -40,9 +40,12 @@ select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;
 <div class="grid" id="accounts"></div></div>
 <div class="card hidden" id="studentPanel">
 <b class="big" id="who"></b><div id="myProgress"></div>
-<p>先選畢業班級：</p><div class="grid" id="classGrid"></div>
-<p>再選座號與小名：</p><div class="grid" id="seatGrid"></div>
-<input type="hidden" id="recipient">
+<p>選收件人（三欄選完就好）：</p>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<select id="selClassEl" onchange="pickClass(this.value)"></select>
+<select id="selSeatEl" onchange="pickSeat(this.value)"></select>
+<select id="selNickEl" disabled></select>
+</div><input type="hidden" id="recipient">
 <textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…"></textarea>
 <button class="btn" onclick="sendMsg()">送出留言（老師審核後派送）</button>
 <div id="sentList"></div>
@@ -93,11 +96,12 @@ function render(){
   document.getElementById('who').textContent=`${me.name}（${me.cls}）的個人頁`;
   const sent=new Set(messages.filter(m=>m.from===me.id).map(m=>m.to));
   document.getElementById('myProgress').innerHTML=`已送給 ${sent.size} 人，送滿 3 人就完成小葉子 🍃　本週按讚點數：5 點`;
-  // 在校生（五年級）只能選畢業生；畢業生（六年級）只能選同學
   const classes=[...new Set(roster.map(r=>r.cls))];
-  document.getElementById('classGrid').innerHTML=classes.map(c=>`<div class="person ${selClass===c?'done':''}" onclick="pickClass('${c}')"><b>${c} 班</b></div>`).join('');
+  document.getElementById('selClassEl').innerHTML='<option value="">① 畢業班級</option>'+classes.map(c=>`<option value="${c}" ${selClass===c?'selected':''}>${c} 班</option>`).join('');
   const list=roster.filter(r=>r.cls===selClass&&r.id!==me.id);
-  document.getElementById('seatGrid').innerHTML=selClass?list.map(r=>`<div class="person ${selTo===r.id?'done':''}" onclick="pickSeat('${r.id}')">${sent.has(r.id)?'💗':'🤍'}<br><b>${r.seat} 號</b><br>${nick(r.name)}${sent.has(r.id)?'<br><small>再送覆蓋舊留言</small>':''}</div>`).join(''):'<p>先點上面的班級唷</p>';
+  document.getElementById('selSeatEl').innerHTML='<option value="">② 座號</option>'+list.map(r=>`<option value="${r.id}" ${selTo===r.id?'selected':''}>${sent.has(r.id)?'💗':'🤍'} ${r.seat} 號</option>`).join('');
+  const chosen=roster.find(r=>r.id===selTo);
+  document.getElementById('selNickEl').innerHTML='<option>'+(chosen?'③ '+nick(chosen.name):'③ 小名')+'</option>';
   document.getElementById('recipient').value=selTo||'';
   document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>`<div class="bubble" style="margin:8px 0">給 ${nameOf(m.to)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`).join('');
  }
