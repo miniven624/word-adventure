@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>六年級畢業時光留言牆（測試版）</title>
+<title>六年級畢業時光留言牆（老師實測版）</title>
 <style>
 body{font-family:"Microsoft JhengHei",sans-serif;background:#fff7fb;color:#333;margin:0;font-size:19px;line-height:1.6}
-header{background:linear-gradient(135deg,#ffd6e7,#cdeffd);padding:26px;text-align:center}
-h1{margin:0;font-size:36px}.sub{color:#666}
+header{background:linear-gradient(135deg,#ffd6e7,#cdeffd);padding:20px 26px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:32px}.sub{color:#666}
 nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px}
 nav button,.btn{background:#e75480;color:#fff;border:0;border-radius:14px;padding:13px 22px;font-size:20px;font-weight:700;cursor:pointer}
 nav button.alt{background:#fff;color:#e75480;border:2px solid #e75480}
@@ -14,19 +14,21 @@ main{max-width:900px;margin:auto;padding:10px 18px 60px}
 .bubble{background:#fff0f6;border-radius:20px;padding:14px 18px;box-shadow:0 2px 10px #0001}
 .bubble:nth-child(3n){background:#eaf4ff}.bubble:nth-child(4n){background:#eafff1}
 .big{font-size:26px}.pink{background:#ffe3ee}.green{background:#e2f7e8}.blue{background:#e3f0ff}
-select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;border:1px solid #ccc;box-sizing:border-box;margin:8px 0}
+select,textarea{width:100%;font-size:19px;padding:12px;border-radius:12px;border:1px solid #ccc;box-sizing:border-box;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.person{background:#fff;border:2px solid #eee;border-radius:16px;padding:16px;text-align:center;cursor:pointer}
-.person.done{background:#ffe3ee;border-color:#e75480}
+.person{background:#fff;border:2px solid #eee;border-radius:16px;padding:14px;text-align:center;cursor:pointer}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1}
-.hidden{display:none}.heart{color:#e75480;font-weight:700}
+.hidden{display:none}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#modalBox{background:#fff;border-radius:24px;padding:28px;max-width:640px;width:100%;max-height:85vh;overflow:auto;text-align:center}
+#whoami{font-weight:700;color:#b03a5b}
 </style></head><body>
-<header><h1>🌼 六年級畢業時光留言牆</h1><div class="sub">測試版 · 感謝週 · 畢業倒數進行中 🐱</div></header>
+<header><div><h1>🌼 六年級畢業時光留言牆</h1><div class="sub">老師實測版 · 感謝週 🐱</div></div>
+<div><span id="whoami">尚未登入</span> <button class="btn" onclick="openLogin()">登入</button></div></header>
 <nav>
 <button onclick="show('home')">留言牆首頁</button>
-<button class="alt" onclick="show('student')">學生測試帳號</button>
-<button class="alt" onclick="show('teacher')">教師管理（單一簽入）</button>
-<button class="alt" onclick="show('capsule')">時光膠囊</button>
+<button class="alt" onclick="show('mine')">我的留言</button>
+<button class="alt" onclick="show('capsule')">我的時光膠囊</button>
 </nav>
 <main>
 <section id="home">
@@ -35,88 +37,127 @@ select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;
 <div class="card green" id="progress"></div>
 </section>
 
-<section id="student" class="hidden">
-<div class="card"><b class="big">選一個測試帳號登入</b>
-<div class="grid" id="accounts"></div></div>
-<div class="card hidden" id="studentPanel">
-<b class="big" id="who"></b><div id="myProgress"></div>
+<section id="mine" class="hidden">
+<div class="card" id="needLogin"><b class="big">請先按右上角「登入」</b><p>老師用單一簽入，學生點測試學生名字就可以進來。</p></div>
+<div class="card hidden" id="studentPanel"><b class="big" id="who"></b><div id="myProgress"></div>
 <p>選收件人（三欄選完就好）：</p>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
 <select id="selClassEl" onchange="pickClass(this.value)"></select>
 <select id="selSeatEl" onchange="pickSeat(this.value)"></select>
-<select id="selNickEl" disabled></select>
-</div><input type="hidden" id="recipient">
+<select id="selNickEl" disabled></select></div>
 <textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…（也可以只錄音）"></textarea>
 <div class="row"><button class="btn" style="background:#7b61c9" id="recBtn" onclick="toggleRec()">🎙️ 錄音留言（約 30 秒）</button></div>
 <div id="recPreview"></div>
-<button class="btn" onclick="sendMsg()">送出留言（老師審核後派送）</button>
-<div id="sentList"></div>
-</div></section>
-
-<section id="teacher" class="hidden">
-<div class="card" id="teacherLogin"><b class="big">教師管理介面</b>
-<p>請用校務系統單一簽入登入，登入後會先看到自己班級的審核工作台。</p>
-<a class="btn" id="teacherBtn" href="#" style="display:block;text-align:center;text-decoration:none">用新北市教師帳號登入</a></div>
+<button class="btn" onclick="sendMsg()" style="width:100%;margin-top:10px">送出留言（老師審核後派送）</button>
+<div id="sentList"></div></div>
 <div class="card hidden" id="teacherPanel"><b class="big" id="teacherWho"></b>
 <div class="blue card" id="teacherStats"></div><div id="reviewList"></div></div>
 </section>
 
 <section id="capsule" class="hidden">
-<div class="card pink"><b class="big">🎁 時光膠囊</b>
+<div class="card pink"><b class="big">🎁 我的時光膠囊</b>
 <p>錄約 30 秒語音給一年後的自己。隔年六月到七月底前開啟，先播清水國小時光膠囊儀式動畫，再播你的聲音，動畫和語音都可以下載。</p>
-<p>測試帳號裡的 2 位「畢業生」可以直接體驗開啟膠囊。</p>
 <button class="btn" onclick="alert('🌼 清水國小時光膠囊開啟中…（測試動畫）\n接著播放一年前錄下的聲音。')">▶ 開啟膠囊（畢業生測試）</button></div>
 </section>
 </main>
+
+<div id="modal"><div id="modalBox"></div></div>
 <script>
-const students=[
-{id:'S01',name:'王小安',cls:'501',seat:1,type:'在校生'},{id:'S02',name:'李小庭',cls:'502',seat:2,type:'在校生'},
-{id:'S03',name:'陳阿哲',cls:'503',seat:3,type:'在校生'},{id:'S04',name:'林小晴',cls:'504',seat:4,type:'在校生'},
-{id:'G01',name:'張小宇',cls:'601',seat:1,type:'畢業生'},{id:'G02',name:'黃小涵',cls:'602',seat:2,type:'畢業生'}];
-// 15 個畢業班假名冊：每班先放 3 位示範座號
+const surnames=['王','李','陳','林','張','黃','劉','蔡','楊','許','鄭','謝','郭','洪','曾','周','吳','徐','孫','胡'];
+const given=['安','庭','哲','晴','宇','涵','翔','怡','傑','欣','豪','婷','凱','玲','宏','文','琪','恩','睿','瑜'];
+const students=[];
+// 20 位一到五年級在校生
+for(let i=0;i<20;i++){const g=(i%5)+1,c=Math.floor(i/5)+1;students.push({id:'S'+i,name:surnames[i]+'小'+given[i],cls:g+'0'+c,seat:i+1,type:'在校生'});}
+// 10 位六年級畢業生
+for(let i=0;i<10;i++){students.push({id:'G'+i,name:surnames[(i+5)%20]+'小'+given[(i+5)%20],cls:'6'+String(i+1).padStart(2,'0'),seat:1,type:'畢業生'});}
+// 15 個畢業班收件名冊（每班 3 位示範）
 const roster=[];
-const surnames=['王','李','陳','林','張','黃','劉','蔡','楊','許','鄭','謝','郭','洪','曾'];
-const given=['安','庭','哲','晴','宇','涵','翔','怡','傑','欣','豪','婷','凱','玲','宏'];
-for(let c=1;c<=15;c++){for(let seat=1;seat<=3;seat++){const i=(c+seat)%15;roster.push({id:'R'+c+'_'+seat,name:surnames[i]+'小'+given[i],cls:'6'+String(c).padStart(2,'0'),seat,type:'畢業生'});}}
-const nick=n=>'小'+n.slice(-1);
-let messages=JSON.parse(localStorage.getItem('gw_msgs')||'null')||[
-{from:'S02',to:'S01',text:'謝謝你陪我練大隊接力！',likes:3,status:'approved',time:Date.now()-3600e3},
-{from:'S03',to:'S04',text:'祝你國中也交到好朋友',likes:1,status:'approved',time:Date.now()-7200e3},
-{from:'S01',to:'S02',text:'謝謝你借我彩色筆',likes:0,status:'pending',time:Date.now()-600e3}];
-let me=null;let selClass=null;let selTo=null;let liked=JSON.parse(localStorage.getItem('gw_liked')||'{}');let recAudio=null,recorder=null,recChunks=[];
-const save=()=>localStorage.setItem('gw_msgs',JSON.stringify(messages));
-const nameOf=id=>{const s=students.find(x=>x.id===id)||roster.find(x=>x.id===id);return s?nick(s.name):id;};
-function show(id){['home','student','teacher','capsule'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));render();}
+for(let c=1;c<=15;c++)for(let seat=1;seat<=3;seat++){const i=(c+seat)%20;roster.push({id:'R'+c+'_'+seat,name:surnames[i]+'小'+given[i],cls:'6'+String(c).padStart(2,'0'),seat,type:'畢業生'});}
+const nick=n=>'小'+(n||'').slice(-1);
+let messages=JSON.parse(localStorage.getItem('gw_msgs2')||'null')||[
+{from:'S1',to:'R1_1',text:'謝謝你陪我練大隊接力！',likes:3,status:'approved',time:Date.now()-3600e3},
+{from:'G0',to:'R2_2',text:'祝我們國中也一起加油',likes:1,status:'approved',time:Date.now()-7200e3}];
+let me=null,teacher=null,selClass=null,selTo=null;
+let liked=JSON.parse(localStorage.getItem('gw_liked')||'{}');
+let recAudio=null,recorder=null,recChunks=[];
+const save=()=>localStorage.setItem('gw_msgs2',JSON.stringify(messages));
+const findP=id=>students.find(x=>x.id===id)||roster.find(x=>x.id===id)||{};
+function show(id){['home','mine','capsule'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));render();}
+function openLogin(){
+ const m=document.getElementById('modal');m.style.display='flex';
+ document.getElementById('modalBox').innerHTML=`<h2>你是老師還是學生？</h2>
+ <div class="row"><button class="btn" onclick="teacherLogin()">👩‍🏫 老師</button>
+ <button class="btn" style="background:#7b61c9" onclick="studentKind()">🧒 學生</button></div>
+ <p><button class="btn" style="background:#999" onclick="closeModal()">取消</button></p>`;
+}
+function closeModal(){document.getElementById('modal').style.display='none';}
+function studentKind(){
+ document.getElementById('modalBox').innerHTML=`<h2>你是在校生還是畢業生？</h2>
+ <div class="row"><button class="btn" onclick="studentList('在校生')">🌱 在校生（一到五年級）</button>
+ <button class="btn" style="background:#7b61c9" onclick="studentList('畢業生')">🎓 畢業生（六年級）</button></div>
+ <p><button class="btn" style="background:#999" onclick="openLogin()">回上一步</button></p>`;
+}
+function studentList(type){
+ const list=students.filter(s=>s.type===type);
+ document.getElementById('modalBox').innerHTML=`<h2>點你的名字登入（${type}）</h2><div class="grid">`+
+ list.map(s=>`<div class="person" onclick="loginAs('${s.id}')"><b>${s.cls}${String(s.seat).padStart(2,'0')}</b><br>${nick(s.name)}</div>`).join('')+
+ `</div><p><button class="btn" style="background:#999" onclick="studentKind()">回上一步</button></p>`;
+}
+function loginAs(id){me=students.find(s=>s.id===id);teacher=null;selClass=null;selTo=null;closeModal();
+ document.getElementById('whoami').textContent=`${me.cls}${String(me.seat).padStart(2,'0')} ${nick(me.name)}（${me.type}）`;
+ show('mine');}
+function teacherLogin(){
+ const returnTo=location.origin+location.pathname;
+ const p=new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.claimed_id':'http://specs.openid.net/auth/2.0/identifier_select','openid.identity':'http://specs.openid.net/auth/2.0/identifier_select','openid.return_to':returnTo,'openid.realm':location.origin,'openid.ns.sreg':'http://openid.net/extensions/sreg/1.1','openid.sreg.required':'nickname,fullname,email,postcode,country,language,timezone'});
+ location.href='https://openid.ntpc.edu.tw/OpenId/Provider?'+p.toString();
+}
 function render(){
  const approved=messages.filter(m=>m.status==='approved').sort((a,b)=>(b.time-a.time)+(b.likes-a.likes)*3600e3);
- document.getElementById('cloud').innerHTML=approved.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};const canLike=me&&me.type==='畢業生';const mine=me&&(liked[me.id]||[]).includes(messages.indexOf(m));const left=me?5-(liked[me.id]||[]).length:0;return `<div class="bubble" style="font-size:${19+m.likes*2}px">${m.text}${m.audio?`<br><audio controls src="${m.audio}" style="width:100%"></audio>`:''}<br><small>${nick(f.name||'')} → ${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name||'')}</small><br><button class="btn" style="padding:6px 16px;font-size:17px;${(!canLike||mine||left<=0)?'background:#ccc':''}" ${(!canLike||(!mine&&left<=0))?'disabled':''} onclick="likeMsg(${messages.indexOf(m)})">♥ 按讚 ${m.likes}</button> <small>${!me?'畢業生登入後可按讚':me.type!=='畢業生'?'只有畢業生能按讚':mine?'再按一次取消':`本週剩 ${left} 點`}</small></div>`;}).join('')||'還沒有留言';
+ document.getElementById('cloud').innerHTML=approved.map(m=>{const f=findP(m.from),t=findP(m.to);
+  const canLike=me&&me.type==='畢業生';const mine=me&&(liked[me.id]||[]).includes(messages.indexOf(m));
+  const left=me?5-(liked[me.id]||[]).length:0;
+  return `<div class="bubble" style="font-size:${19+m.likes*2}px">${m.text}${m.audio?`<br><audio controls src="${m.audio}" style="width:100%"></audio>`:''}<br><small>${nick(f.name)} → ${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}</small><br>
+  <button class="btn" style="padding:6px 16px;font-size:17px;${(!canLike||(!mine&&left<=0))?'background:#ccc':''}" ${(!canLike||(!mine&&left<=0))?'disabled':''} onclick="likeMsg(${messages.indexOf(m)})">♥ 按讚 ${m.likes}</button>
+  <small>${!me?'畢業生登入後可按讚':me.type!=='畢業生'?'只有畢業生能按讚':mine?'再按一次取消':`本週剩 ${left} 點`}</small></div>`;}).join('')||'還沒有留言';
  const done=students.filter(s=>s.type==='畢業生'&&new Set(messages.filter(m=>m.from===s.id&&m.status!=='returned').map(m=>m.to)).size>=3).length;
- document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 2 人（測試帳號）（測試資料）`;
- document.getElementById('accounts').innerHTML=students.map(s=>`<div class="person ${me&&me.id===s.id?'done':''}" onclick="loginAs('${s.id}')"><div style="font-size:34px">${s.type==='畢業生'?'🎓':'🧒'}</div><b>${s.name}</b><br>${s.cls}<br><small>${s.type}測試帳號</small></div>`).join('');
+ document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 10 位畢業生（測試資料）`;
+ document.getElementById('needLogin').classList.toggle('hidden',!!(me||teacher));
+ document.getElementById('studentPanel').classList.toggle('hidden',!me);
+ document.getElementById('teacherPanel').classList.toggle('hidden',!teacher);
  if(me){
-  document.getElementById('studentPanel').classList.remove('hidden');
-  document.getElementById('who').textContent=`${me.name}（${me.cls}）的個人頁`;
+  document.getElementById('who').textContent=`${me.cls}${String(me.seat).padStart(2,'0')} ${nick(me.name)} 的留言`;
   const sent=new Set(messages.filter(m=>m.from===me.id).map(m=>m.to));
-  document.getElementById('myProgress').innerHTML=`已送給 ${sent.size} 人，送滿 3 人就完成小葉子 🍃　本週按讚點數：5 點`;
+  document.getElementById('myProgress').innerHTML=`已送給 ${sent.size} 人，送滿 3 人就完成小葉子 🍃　本週按讚點數：${me.type==='畢業生'?5-(liked[me.id]||[]).length+' 點':'畢業生才有'}`;
   const classes=[...new Set(roster.map(r=>r.cls))];
   document.getElementById('selClassEl').innerHTML='<option value="">① 畢業班級</option>'+classes.map(c=>`<option value="${c}" ${selClass===c?'selected':''}>${c} 班</option>`).join('');
-  const list=roster.filter(r=>r.cls===selClass&&r.id!==me.id);
+  const list=roster.filter(r=>r.cls===selClass);
   document.getElementById('selSeatEl').innerHTML='<option value="">② 座號</option>'+list.map(r=>`<option value="${r.id}" ${selTo===r.id?'selected':''}>${sent.has(r.id)?'💗':'🤍'} ${r.seat} 號</option>`).join('');
   const chosen=roster.find(r=>r.id===selTo);
   document.getElementById('selNickEl').innerHTML='<option>'+(chosen?'③ '+nick(chosen.name):'③ 小名')+'</option>';
-  document.getElementById('recipient').value=selTo||'';
-  document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>`<div class="bubble" style="margin:8px 0">給 ${nameOf(m.to)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`).join('');
+  document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>{const t=findP(m.to);return `<div class="bubble" style="margin:8px 0">給 ${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`;}).join('');
  }
- const pending=messages.filter(m=>m.status==='pending');
- document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則（測試版顯示全部；正式版老師只看自己班）· 審核完成立即派送 · 22:00–07:30 學生暫停留言，老師可隨時審查`;
- document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};return `<div class="card"><b>留言者：${f.cls||''}${String(f.seat||'').padStart(2,'0')} ${nick(f.name||'')}　→　被留言者：${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name||'')}</b><p>${m.text}</p>${m.audio?`<audio controls src="${m.audio}" style="width:100%"></audio>`:''}<div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
+ if(teacher){
+  const pending=messages.filter(m=>m.status==='pending');
+  document.getElementById('teacherWho').textContent=`${teacher}老師的審核工作台`;
+  document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則（實測階段可管理全部測試學生；正式版只看自己班）· 審核完成立即派送`;
+  document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=findP(m.from),t=findP(m.to);
+   return `<div class="card"><b>留言者：${f.cls||''}${String(f.seat||'').padStart(2,'0')} ${nick(f.name)}　→　被留言者：${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}</b><p>${m.text}</p>${m.audio?`<audio controls src="${m.audio}" style="width:100%"></audio>`:''}
+   <div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
+ }
 }
-function loginAs(id){me=students.find(s=>s.id===id);selClass=null;selTo=null;render();}
 function pickClass(c){selClass=c;selTo=null;render();}
 function pickSeat(id){selTo=id;render();}
-function sendMsg(){const to=document.getElementById('recipient').value;const text=document.getElementById('msg').value.trim();if(!to)return alert('先選班級，再選座號唷');if(!text&&!recAudio)return alert('先寫一句話或錄音唷');
- messages=messages.filter(m=>!(m.from===me.id&&m.to===to));messages.push({from:me.id,to,text:text||'🎙️ 語音留言',audio:recAudio,likes:0,status:'pending',time:Date.now()});recAudio=null;document.getElementById('recPreview').innerHTML='';save();document.getElementById('msg').value='';render();alert('送出了，老師審核後就會派送 🌼');}
+function sendMsg(){const to=selTo;const text=document.getElementById('msg').value.trim();
+ if(!to)return alert('先選班級，再選座號唷');
+ if(!text&&!recAudio)return alert('先寫一句話或錄音唷');
+ messages=messages.filter(m=>!(m.from===me.id&&m.to===to));
+ messages.push({from:me.id,to,text:text||'🎙️ 語音留言',audio:recAudio,likes:0,status:'pending',time:Date.now()});
+ recAudio=null;document.getElementById('recPreview').innerHTML='';document.getElementById('msg').value='';save();render();alert('送出了，老師審核後就會派送 🌼');}
 function review(i,st){messages[i].status=st;save();render();}
+function likeMsg(i){if(!me||me.type!=='畢業生')return;liked[me.id]=liked[me.id]||[];
+ if(liked[me.id].includes(i)){liked[me.id]=liked[me.id].filter(x=>x!==i);messages[i].likes=Math.max(0,messages[i].likes-1);}
+ else{if(liked[me.id].length>=5)return;liked[me.id].push(i);messages[i].likes++;}
+ localStorage.setItem('gw_liked',JSON.stringify(liked));save();render();}
 async function toggleRec(){
  const btn=document.getElementById('recBtn');
  if(recorder&&recorder.state==='recording'){recorder.stop();return;}
@@ -131,17 +172,11 @@ async function toggleRec(){
  setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop();},30000);
  }catch(e){alert('麥克風打不開，請允許瀏覽器使用麥克風唷');}
 }
-function likeMsg(i){if(!me||me.type!=='畢業生')return;liked[me.id]=liked[me.id]||[];if(liked[me.id].includes(i)){liked[me.id]=liked[me.id].filter(x=>x!==i);messages[i].likes=Math.max(0,messages[i].likes-1);}else{if(liked[me.id].length>=5)return;liked[me.id].push(i);messages[i].likes++;}localStorage.setItem('gw_liked',JSON.stringify(liked));save();render();}
-// 教師單一簽入
-const returnTo=location.origin+location.pathname;
-const p=new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.claimed_id':'http://specs.openid.net/auth/2.0/identifier_select','openid.identity':'http://specs.openid.net/auth/2.0/identifier_select','openid.return_to':returnTo,'openid.realm':location.origin,'openid.ns.sreg':'http://openid.net/extensions/sreg/1.1','openid.sreg.required':'nickname,fullname,email,postcode,country,language,timezone'});
-document.getElementById('teacherBtn').href='https://openid.ntpc.edu.tw/OpenId/Provider?'+p.toString();
 const q=new URLSearchParams(location.search);
 if(q.get('openid.mode')==='id_res'){
- document.getElementById('teacherLogin').classList.add('hidden');
- document.getElementById('teacherPanel').classList.remove('hidden');
- document.getElementById('teacherWho').textContent=`${q.get('openid.sreg.fullname')||'老師'}老師的班級工作台（${q.get('openid.sreg.country')||''}）`;
- show('teacher');
+ teacher=q.get('openid.sreg.fullname')||'老師';
+ document.getElementById('whoami').textContent=`${teacher}老師（${q.get('openid.sreg.country')||''}）`;
+ show('mine');
 }
 render();
 </script></body></html>
