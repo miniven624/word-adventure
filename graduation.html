@@ -29,6 +29,20 @@ select,textarea{width:100%;font-size:19px;padding:13px;border-radius:14px;border
 #modal{position:fixed;inset:0;background:#4a2b3a88;backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
 #modalBox{background:linear-gradient(160deg,#fff,#fff0f7);border-radius:28px;padding:30px;max-width:640px;width:100%;max-height:85vh;overflow:auto;text-align:center;box-shadow:0 20px 50px #0003}
 #whoami{font-weight:700;color:#fff;text-shadow:0 1px 6px #c93a6b88}
+
+/* 沉浸式情境 */
+.hero{position:relative;overflow:hidden;border-radius:32px;padding:44px 34px;color:#fff;margin:6px 0 18px;
+background:linear-gradient(180deg,#2b3a67 0%,#7a4a7e 45%,#e88ca0 78%,#ffd9a0 100%);box-shadow:0 18px 44px #7a4a7e55}
+.hero:before{content:"🌸";position:absolute;font-size:220px;right:-30px;top:-40px;opacity:.35}
+.hero:after{content:"🌳";position:absolute;font-size:150px;left:-20px;bottom:-50px;opacity:.4}
+.hero .kicker{color:#ffd98a;letter-spacing:4px;font-weight:700}
+.hero h2{font-family:"Noto Serif TC","PMingLiU",serif;font-size:42px;line-height:1.35;margin:10px 0;text-shadow:0 3px 14px #0006}
+.hero p{max-width:560px;opacity:.95}
+.badges{display:flex;gap:22px;flex-wrap:wrap;margin:18px 0;font-family:"Noto Serif TC",serif}
+.badges b{font-size:30px;color:#ffd98a}
+.petal{position:fixed;top:-30px;font-size:22px;pointer-events:none;z-index:5;animation:fall linear infinite;opacity:.85}
+@keyframes fall{to{transform:translateY(110vh) rotate(320deg)}}
+.arch{border-radius:999px 999px 26px 26px;border:3px solid #ffd98a88}
 </style></head><body>
 <header><div><h1>🌸 六年級畢業時光留言牆 ✨</h1><div class="sub">老師實測版 · 感謝週 🐱</div></div>
 <div><span id="whoami">尚未登入</span> <button class="btn" id="loginBtn" onclick="loginBtnClick()">登入</button></div></header>
@@ -38,7 +52,13 @@ select,textarea{width:100%;font-size:19px;padding:13px;border-radius:14px;border
 <button id="nav-capsule" class="alt" onclick="show('capsule')">我的時光膠囊</button>
 </nav>
 <main>
-<section id="home">
+<section id="home"><div class="hero"><div class="kicker">清水國小 · 畢業季 · 時光收藏</div>
+<h2>如果祝福會開花，<br>你想把哪一句話掛上樹？</h2>
+<p>走進畢業祝福樹下：寫下感謝、掛上祈願卡，再把給一年後自己的聲音，封進樹下的時光膠囊。</p>
+<div class="badges"><span><b>15</b> 個畢業班</span><span><b>4</b> 週主題</span><span><b>1</b> 年後開箱</span></div>
+<button class="btn" onclick="show('mine')">🌸 掛上我的祝福卡</button>
+<button class="btn" style="background:#ffffff33;border:2px solid #ffd98a" onclick="openGuide()">參觀指南</button></div>
+
 <div class="card blue"><b class="big">本週主題：感謝週</b><br>謝謝陪你長大的每一個人。越新的留言越上面，被按讚多的也會跑到前面唷。</div>
 <div class="card"><div class="cloud" id="cloud"></div></div>
 <div class="card green" id="progress"></div>
@@ -93,6 +113,13 @@ const findP=id=>students.find(x=>x.id===id)||roster.find(x=>x.id===id)||{};
 function show(id){['home','mine','capsule'].forEach(x=>{document.getElementById(x).classList.toggle('hidden',x!==id);const b=document.getElementById('nav-'+x);b.style.background=x===id?'#e75480':'#fff';b.style.color=x===id?'#fff':'#e75480';b.style.border='2px solid #e75480';});render();}
 function loginBtnClick(){if(me||teacher){me=null;teacher=null;document.getElementById('whoami').textContent='尚未登入';show('home');}else openLogin();}
 function syncLoginBtn(){document.getElementById('loginBtn').textContent=(me||teacher)?'登出':'登入';}
+function openGuide(){const m=document.getElementById('modal');m.style.display='flex';
+ document.getElementById('modalBox').innerHTML=`<h2>如何收藏一段時光？</h2>
+ <div class="grid"><div class="person">①<br><b>寫祝福</b><br>選一位畢業生</div>
+ <div class="person">②<br><b>老師審核</b><br>通過立即派送</div>
+ <div class="person">③<br><b>掛上樹</b><br>出現在留言牆</div>
+ <div class="person">④<br><b>封膠囊</b><br>一年後開箱</div></div>
+ <p><button class="btn" onclick="closeModal();show('mine')">開始收藏 →</button></p>`;}
 function openLogin(){
  const m=document.getElementById('modal');m.style.display='flex';
  document.getElementById('modalBox').innerHTML=`<h2>你是老師還是學生？</h2>
@@ -230,5 +257,8 @@ if(q.get('openid.mode')==='id_res'){
  document.getElementById('whoami').textContent=`${teacher}老師（${q.get('openid.sreg.country')||''}）`;
  show('mine');
 }
+for(let i=0;i<18;i++){const d=document.createElement('div');d.className='petal';d.textContent='🌸';
+ d.style.left=Math.random()*100+'vw';d.style.animationDuration=(7+Math.random()*8)+'s';
+ d.style.animationDelay=(-Math.random()*10)+'s';document.body.appendChild(d);}
 render();renderCapsule();
 </script></body></html>
