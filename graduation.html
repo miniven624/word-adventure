@@ -106,8 +106,8 @@ function render(){
   document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>`<div class="bubble" style="margin:8px 0">給 ${nameOf(m.to)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`).join('');
  }
  const pending=messages.filter(m=>m.status==='pending');
- document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則 · 審核完成立即派送 · 22:00–07:30 學生暫停留言，老師可隨時審查`;
- document.getElementById('reviewList').innerHTML=pending.map((m,i)=>`<div class="card"><b>${nameOf(m.from)} → ${nameOf(m.to)}</b><p>${m.text}</p><div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`).join('')||'<p>目前沒有待審核留言 🎉</p>';
+ document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則（測試版顯示全部；正式版老師只看自己班）· 審核完成立即派送 · 22:00–07:30 學生暫停留言，老師可隨時審查`;
+ document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};return `<div class="card"><b>留言者：${f.cls||''} 班 ${f.seat||''} 號 ${nick(f.name||'')}　→　被留言者：${t.cls||''} 班 ${t.seat||''} 號 ${nick(t.name||'')}</b><p>${m.text}</p><div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
 }
 function loginAs(id){me=students.find(s=>s.id===id);selClass=null;selTo=null;render();}
 function pickClass(c){selClass=c;selTo=null;render();}
