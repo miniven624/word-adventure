@@ -185,8 +185,9 @@ function render(){syncLoginBtn();
   document.getElementById('teacherWho').textContent=`${teacher}老師的審核工作台`;
   document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則（實測階段可管理全部測試學生；正式版只看自己班）· 審核完成立即派送`;
   document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=findP(m.from),t=findP(m.to);
-   return `<div class="card"><b>留言者：${f.cls||''}${String(f.seat||'').padStart(2,'0')} ${nick(f.name)}　→　被留言者：${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}</b><p>${m.text}</p>${m.audio?`<audio controls src="${m.audio}" style="width:100%"></audio>`:''}
+   return `<div class="card"><label style="font-size:22px"><input type="checkbox" class="approveChk" value="${messages.indexOf(m)}" style="width:26px;height:26px;vertical-align:middle"> 核可</label><br><b>留言者：${f.cls||''}${String(f.seat||'').padStart(2,'0')} ${nick(f.name)}　→　被留言者：${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}</b><p>${m.text}</p>${m.audio?`<audio controls src="${m.audio}" style="width:100%"></audio>`:''}
    <div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
+  if(pending.length)document.getElementById('reviewList').innerHTML+='<button class="btn" style="width:100%;font-size:24px" onclick="approveChecked()">✅ 一鍵通過已勾選</button>';
  }
 }
 function pickClass(c){selClass=c;selTo=null;render();}
@@ -197,6 +198,9 @@ function sendMsg(){const to=selTo;const text=document.getElementById('msg').valu
  messages=messages.filter(m=>!(m.from===me.id&&m.to===to));
  messages.push({from:me.id,to,text:text,likes:0,status:'pending',time:Date.now()});
  document.getElementById('msg').value='';save();render();alert('送出了，老師審核後就會派送 🌼');}
+function approveChecked(){const chks=[...document.querySelectorAll('.approveChk:checked')];
+ if(!chks.length)return alert('先勾選要核可的留言唷');
+ chks.forEach(c=>messages[+c.value].status='approved');save();render();alert('已一鍵通過 '+chks.length+' 則 🌼');}
 function review(i,st){messages[i].status=st;save();render();}
 function likeMsg(i){if(!me||me.type!=='畢業生')return;liked[me.id]=liked[me.id]||[];
  if(liked[me.id].includes(i)){liked[me.id]=liked[me.id].filter(x=>x!==i);messages[i].likes=Math.max(0,messages[i].likes-1);}
