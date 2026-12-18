@@ -46,7 +46,9 @@ select,textarea,input{width:100%;font-size:19px;padding:12px;border-radius:12px;
 <select id="selSeatEl" onchange="pickSeat(this.value)"></select>
 <select id="selNickEl" disabled></select>
 </div><input type="hidden" id="recipient">
-<textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…"></textarea>
+<textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…（也可以只錄音）"></textarea>
+<div class="row"><button class="btn" style="background:#7b61c9" id="recBtn" onclick="toggleRec()">🎙️ 錄音留言（約 30 秒）</button></div>
+<div id="recPreview"></div>
 <button class="btn" onclick="sendMsg()">送出留言（老師審核後派送）</button>
 <div id="sentList"></div>
 </div></section>
@@ -81,13 +83,13 @@ let messages=JSON.parse(localStorage.getItem('gw_msgs')||'null')||[
 {from:'S02',to:'S01',text:'謝謝你陪我練大隊接力！',likes:3,status:'approved',time:Date.now()-3600e3},
 {from:'S03',to:'S04',text:'祝你國中也交到好朋友',likes:1,status:'approved',time:Date.now()-7200e3},
 {from:'S01',to:'S02',text:'謝謝你借我彩色筆',likes:0,status:'pending',time:Date.now()-600e3}];
-let me=null;let selClass=null;let selTo=null;let liked=JSON.parse(localStorage.getItem('gw_liked')||'{}');
+let me=null;let selClass=null;let selTo=null;let liked=JSON.parse(localStorage.getItem('gw_liked')||'{}');let recAudio=null,recorder=null,recChunks=[];
 const save=()=>localStorage.setItem('gw_msgs',JSON.stringify(messages));
 const nameOf=id=>{const s=students.find(x=>x.id===id)||roster.find(x=>x.id===id);return s?nick(s.name):id;};
 function show(id){['home','student','teacher','capsule'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));render();}
 function render(){
  const approved=messages.filter(m=>m.status==='approved').sort((a,b)=>(b.time-a.time)+(b.likes-a.likes)*3600e3);
- document.getElementById('cloud').innerHTML=approved.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};const canLike=me&&me.type==='畢業生';const mine=me&&(liked[me.id]||[]).includes(messages.indexOf(m));const left=me?5-(liked[me.id]||[]).length:0;return `<div class="bubble" style="font-size:${19+m.likes*2}px">${m.text}<br><small>${f.cls||''} 班 ${f.seat||''} 號 ${nick(f.name||'')} → ${t.cls||''} 班 ${t.seat||''} 號 ${nick(t.name||'')}</small><br><button class="btn" style="padding:6px 16px;font-size:17px;${(!canLike||mine||left<=0)?'background:#ccc':''}" ${(!canLike||mine||left<=0)?'disabled':''} onclick="likeMsg(${messages.indexOf(m)})">♥ 按讚 ${m.likes}</button> <small>${!me?'畢業生登入後可按讚':me.type!=='畢業生'?'只有畢業生能按讚':mine?'已按過':`本週剩 ${left} 點`}</small></div>`;}).join('')||'還沒有留言';
+ document.getElementById('cloud').innerHTML=approved.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};const canLike=me&&me.type==='畢業生';const mine=me&&(liked[me.id]||[]).includes(messages.indexOf(m));const left=me?5-(liked[me.id]||[]).length:0;return `<div class="bubble" style="font-size:${19+m.likes*2}px">${m.text}${m.audio?`<br><audio controls src="${m.audio}" style="width:100%"></audio>`:''}<br><small>${f.cls||''} 班 ${f.seat||''} 號 ${nick(f.name||'')} → ${t.cls||''} 班 ${t.seat||''} 號 ${nick(t.name||'')}</small><br><button class="btn" style="padding:6px 16px;font-size:17px;${(!canLike||mine||left<=0)?'background:#ccc':''}" ${(!canLike||mine||left<=0)?'disabled':''} onclick="likeMsg(${messages.indexOf(m)})">♥ 按讚 ${m.likes}</button> <small>${!me?'畢業生登入後可按讚':me.type!=='畢業生'?'只有畢業生能按讚':mine?'已按過':`本週剩 ${left} 點`}</small></div>`;}).join('')||'還沒有留言';
  const done=students.filter(s=>s.type==='畢業生'&&new Set(messages.filter(m=>m.from===s.id&&m.status!=='returned').map(m=>m.to)).size>=3).length;
  document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 2 人（測試帳號）（測試資料）`;
  document.getElementById('accounts').innerHTML=students.map(s=>`<div class="person ${me&&me.id===s.id?'done':''}" onclick="loginAs('${s.id}')"><div style="font-size:34px">${s.type==='畢業生'?'🎓':'🧒'}</div><b>${s.name}</b><br>${s.cls}<br><small>${s.type}測試帳號</small></div>`).join('');
@@ -107,14 +109,28 @@ function render(){
  }
  const pending=messages.filter(m=>m.status==='pending');
  document.getElementById('teacherStats').innerHTML=`待審核 ${pending.length} 則（測試版顯示全部；正式版老師只看自己班）· 審核完成立即派送 · 22:00–07:30 學生暫停留言，老師可隨時審查`;
- document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};return `<div class="card"><b>留言者：${f.cls||''} 班 ${f.seat||''} 號 ${nick(f.name||'')}　→　被留言者：${t.cls||''} 班 ${t.seat||''} 號 ${nick(t.name||'')}</b><p>${m.text}</p><div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
+ document.getElementById('reviewList').innerHTML=pending.length?pending.map(m=>{const f=students.find(x=>x.id===m.from)||roster.find(x=>x.id===m.from)||{};const t=roster.find(x=>x.id===m.to)||students.find(x=>x.id===m.to)||{};return `<div class="card"><b>留言者：${f.cls||''} 班 ${f.seat||''} 號 ${nick(f.name||'')}　→　被留言者：${t.cls||''} 班 ${t.seat||''} 號 ${nick(t.name||'')}</b><p>${m.text}</p>${m.audio?`<audio controls src="${m.audio}" style="width:100%"></audio>`:''}<div class="row"><button class="btn" onclick="review(${messages.indexOf(m)},'approved')">通過並派送</button><button class="btn" style="background:#999" onclick="review(${messages.indexOf(m)},'returned')">退回修改</button></div></div>`;}).join(''):'<p>目前沒有待審核留言 🎉</p>';
 }
 function loginAs(id){me=students.find(s=>s.id===id);selClass=null;selTo=null;render();}
 function pickClass(c){selClass=c;selTo=null;render();}
 function pickSeat(id){selTo=id;render();}
-function sendMsg(){const to=document.getElementById('recipient').value;const text=document.getElementById('msg').value.trim();if(!to)return alert('先選班級，再選座號唷');if(!text)return alert('先寫一句話唷');
- messages=messages.filter(m=>!(m.from===me.id&&m.to===to));messages.push({from:me.id,to,text,likes:0,status:'pending',time:Date.now()});save();document.getElementById('msg').value='';render();alert('送出了，老師審核後就會派送 🌼');}
+function sendMsg(){const to=document.getElementById('recipient').value;const text=document.getElementById('msg').value.trim();if(!to)return alert('先選班級，再選座號唷');if(!text&&!recAudio)return alert('先寫一句話或錄音唷');
+ messages=messages.filter(m=>!(m.from===me.id&&m.to===to));messages.push({from:me.id,to,text:text||'🎙️ 語音留言',audio:recAudio,likes:0,status:'pending',time:Date.now()});recAudio=null;document.getElementById('recPreview').innerHTML='';save();document.getElementById('msg').value='';render();alert('送出了，老師審核後就會派送 🌼');}
 function review(i,st){messages[i].status=st;save();render();}
+async function toggleRec(){
+ const btn=document.getElementById('recBtn');
+ if(recorder&&recorder.state==='recording'){recorder.stop();return;}
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ recorder=new MediaRecorder(stream);recChunks=[];
+ recorder.ondataavailable=e=>recChunks.push(e.data);
+ recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());btn.textContent='🎙️ 重新錄音';
+  const blob=new Blob(recChunks,{type:recorder.mimeType});const r=new FileReader();
+  r.onload=()=>{recAudio=r.result;document.getElementById('recPreview').innerHTML='<p>錄好了，先聽聽看：</p><audio controls src="'+recAudio+'" style="width:100%"></audio>';};
+  r.readAsDataURL(blob);};
+ recorder.start();btn.textContent='⏹️ 錄音中…按這裡停止';
+ setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop();},30000);
+ }catch(e){alert('麥克風打不開，請允許瀏覽器使用麥克風唷');}
+}
 function likeMsg(i){if(!me||me.type!=='畢業生')return;liked[me.id]=liked[me.id]||[];if(liked[me.id].includes(i)||liked[me.id].length>=5)return;liked[me.id].push(i);messages[i].likes++;localStorage.setItem('gw_liked',JSON.stringify(liked));save();render();}
 // 教師單一簽入
 const returnTo=location.origin+location.pathname;
