@@ -1255,7 +1255,7 @@
                 let comment;
                 if (checkedCount >= 13) comment = '哇，你的小火龍戰鬥卡超帥，標題還有自己的名字！標題合併置中、黃色網底、粗框線都做到了，圖片大小剛剛好。繼續保持，你已經是 Word 小達人啦🔥';
                 else if (checkedCount >= 7) comment = `你做得很好，已經完成 ${checkedCount} 個步驟！想拿到 5 顆星，再補 ${missing.slice(0,2).map((s,i)=>`${i+1}. ${s}`).join(' ')}。改完再貼一次給我看喔💪`;
-                else if(completed===0) comment='這張不是妳的小火龍戰鬥卡唷：不可以直接拿老師的範例作品（皮卡丘），請做「火焰小火龍＋自己的名字」，插入小火龍圖片後再截圖檢查。妳一定做得到，加油🌼'; else comment=`你已經勇敢開始了，很棒！先${missing[0]||'完成表格'}${missing[1]?'，再'+missing[1]:''}，加油🌼`;
+                else if(checkedCount===0) comment='這張不是妳的小火龍戰鬥卡唷：不可以直接拿老師的範例作品（皮卡丘），請做「火焰小火龍＋自己的名字」，插入小火龍圖片後再截圖檢查。妳一定做得到，加油🌼'; else comment=`你已經勇敢開始了，很棒！先${missing[0]||'完成表格'}${missing[1]?'，再'+missing[1]:''}，加油🌼`;
                 document.getElementById('ai-comment').textContent = comment;
 
                 addScore(30);
