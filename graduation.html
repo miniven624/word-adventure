@@ -61,7 +61,7 @@ background:linear-gradient(90deg,#2b3a67cc 0%,#7a4a7e66 55%,transparent 100%),ur
 
 <div class="card blue"><b class="big">本週主題：感謝週</b><br>謝謝陪你長大的每一個人。越新的留言越上面，被按讚多的也會跑到前面唷。</div>
 <div class="card"><div class="cloud" id="cloud"></div></div>
-<div class="card green" id="progress"></div>
+<div class="card green" id="progress"></div><div class="card"><b class="big">🌳 班級留言樹</b><p>每片葉子是一則已派送的祝福，留言越多，樹越茂盛。</p><div id="tree" class="grid"></div></div>
 </section>
 
 <section id="mine" class="hidden">
@@ -105,6 +105,11 @@ const nick=n=>'小'+(n||'').slice(-1);
 let messages=JSON.parse(localStorage.getItem('gw_msgs2')||'null')||[
 {from:'S1',to:'R1_1',text:'謝謝你陪我練大隊接力！',likes:3,status:'approved',time:Date.now()-3600e3},
 {from:'G0',to:'R2_2',text:'祝我們國中也一起加油',likes:1,status:'approved',time:Date.now()-7200e3}];
+if(!localStorage.getItem('gw_seeded')){
+ const texts=['謝謝你陪我一起長大','祝你國中生活順順利利','記得我們一起大笑的日子','你是最棒的夥伴','希望你每天都開開心心','謝謝你曾經幫過我','畢業快樂，未來加油','願你的夢想慢慢開花','謝謝你讓教室充滿笑聲','祝福你遇到更多好朋友'];
+ students.forEach((st,i)=>{const to=roster[(i*7)%roster.length];
+  if(!messages.some(m=>m.from===st.id))messages.push({from:st.id,to:to.id,text:texts[i%texts.length],likes:i%4,status:'approved',time:Date.now()-i*600000});});
+ localStorage.setItem('gw_seeded','1');save();}
 let me=null,teacher=null,selClass=null,selTo=null;
 let liked=JSON.parse(localStorage.getItem('gw_liked')||'{}');
 let recAudio=null,recorder=null,recChunks=[];
@@ -163,6 +168,9 @@ function render(){syncLoginBtn();
   <button class="btn" style="padding:6px 16px;font-size:17px;${(!canLike||(!mine&&left<=0))?'background:#ccc':''}" ${(!canLike||(!mine&&left<=0))?'disabled':''} onclick="likeMsg(${messages.indexOf(m)})">♥ 按讚 ${m.likes}</button>
   <small>${!me?'畢業生登入後可按讚':me.type!=='畢業生'?'只有畢業生能按讚':mine?'再按一次取消':`本週剩 ${left} 點`}</small></div>`;}).join('')||'還沒有留言';
  const done=students.filter(s=>s.type==='畢業生'&&new Set(messages.filter(m=>m.from===s.id&&m.status!=='returned').map(m=>m.to)).size>=3).length;
+ document.getElementById('tree').innerHTML=[...new Set(roster.map(r=>r.cls))].map(c=>{
+ const n=messages.filter(m=>m.status==='approved'&&(findP(m.to).cls===c)).length;
+ return `<div class="person"><div style="font-size:${34+Math.min(n,10)*4}px">🌳</div><b>${c} 班</b><br>${'🍃'.repeat(Math.min(n,10))||'🌱'}<br>${n} 則祝福</div>`;}).join('');
  document.getElementById('progress').innerHTML=`<b class="big">班級合作進度</b><br>每人送滿 3 則有效留言算完成，目前完成 ${done} / 10 位畢業生（測試資料）`;
  document.getElementById('needLogin').classList.toggle('hidden',!!(me||teacher));
  document.getElementById('studentPanel').classList.toggle('hidden',!me);
