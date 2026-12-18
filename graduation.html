@@ -45,7 +45,7 @@ background:linear-gradient(180deg,#2b3a67 0%,#7a4a7e 45%,#e88ca0 78%,#ffd9a0 100
 .arch{border-radius:999px 999px 26px 26px;border:3px solid #ffd98a88}
 </style></head><body>
 <header><div><h1>🌸 六年級畢業時光留言牆 ✨</h1><div class="sub">老師實測版 · 感謝週 🐱</div></div>
-<div><span id="whoami">尚未登入</span> <button class="btn" id="loginBtn" onclick="loginBtnClick()">登入</button></div></header>
+<div><span id="whoami">尚未登入</span> <button class="btn" id="musicBtn" style="background:#ffffff33;border:2px solid #ffd98a" onclick="toggleMusic()">♫ 播放音樂</button> <button class="btn" id="loginBtn" onclick="loginBtnClick()">登入</button></div></header>
 <nav>
 <button id="nav-home" onclick="show('home')">留言牆首頁</button>
 <button id="nav-mine" class="alt" onclick="show('mine')">我的留言</button>
@@ -111,6 +111,10 @@ let recAudio=null,recorder=null,recChunks=[];
 const save=()=>localStorage.setItem('gw_msgs2',JSON.stringify(messages));
 const findP=id=>students.find(x=>x.id===id)||roster.find(x=>x.id===id)||{};
 function show(id){['home','mine','capsule'].forEach(x=>{document.getElementById(x).classList.toggle('hidden',x!==id);const b=document.getElementById('nav-'+x);b.style.background=x===id?'#e75480':'#fff';b.style.color=x===id?'#fff':'#e75480';b.style.border='2px solid #e75480';});render();}
+const bgm=new Audio('https://bgm.kurashi-dougu-memo.com/_emdash/api/media/file/01M9HB6FP8SYQZY90543H5CSPF.mp3');
+bgm.loop=true;bgm.volume=0.45;
+function toggleMusic(){const b=document.getElementById('musicBtn');
+ if(bgm.paused){bgm.play();b.textContent='♫ 暫停音樂';}else{bgm.pause();b.textContent='♫ 播放音樂';}}
 function loginBtnClick(){if(me||teacher){me=null;teacher=null;document.getElementById('whoami').textContent='尚未登入';show('home');}else openLogin();}
 function syncLoginBtn(){document.getElementById('loginBtn').textContent=(me||teacher)?'登出':'登入';}
 function openGuide(){const m=document.getElementById('modal');m.style.display='flex';
