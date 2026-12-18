@@ -24,7 +24,7 @@ select,textarea{width:100%;font-size:19px;padding:12px;border-radius:12px;border
 #whoami{font-weight:700;color:#b03a5b}
 </style></head><body>
 <header><div><h1>🌼 六年級畢業時光留言牆</h1><div class="sub">老師實測版 · 感謝週 🐱</div></div>
-<div><span id="whoami">尚未登入</span> <button class="btn" onclick="openLogin()">登入</button></div></header>
+<div><span id="whoami">尚未登入</span> <button class="btn" id="loginBtn" onclick="loginBtnClick()">登入</button></div></header>
 <nav>
 <button id="nav-home" onclick="show('home')">留言牆首頁</button>
 <button id="nav-mine" class="alt" onclick="show('mine')">我的留言</button>
@@ -45,9 +45,7 @@ select,textarea{width:100%;font-size:19px;padding:12px;border-radius:12px;border
 <select id="selClassEl" onchange="pickClass(this.value)"></select>
 <select id="selSeatEl" onchange="pickSeat(this.value)"></select>
 <select id="selNickEl" disabled></select></div>
-<textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…（也可以只錄音）"></textarea>
-<div class="row"><button class="btn" style="background:#7b61c9" id="recBtn" onclick="toggleRec()">🎙️ 錄音留言（約 30 秒）</button></div>
-<div id="recPreview"></div>
+<textarea id="msg" rows="3" placeholder="寫一句感謝或祝福的話…"></textarea>
 <button class="btn" onclick="sendMsg()" style="width:100%;margin-top:10px">送出留言（老師審核後派送）</button>
 <div id="sentList"></div></div>
 <div class="card hidden" id="teacherPanel"><b class="big" id="teacherWho"></b>
@@ -86,6 +84,8 @@ let recAudio=null,recorder=null,recChunks=[];
 const save=()=>localStorage.setItem('gw_msgs2',JSON.stringify(messages));
 const findP=id=>students.find(x=>x.id===id)||roster.find(x=>x.id===id)||{};
 function show(id){['home','mine','capsule'].forEach(x=>{document.getElementById(x).classList.toggle('hidden',x!==id);const b=document.getElementById('nav-'+x);b.style.background=x===id?'#e75480':'#fff';b.style.color=x===id?'#fff':'#e75480';b.style.border='2px solid #e75480';});render();}
+function loginBtnClick(){if(me||teacher){me=null;teacher=null;document.getElementById('whoami').textContent='尚未登入';show('home');}else openLogin();}
+function syncLoginBtn(){document.getElementById('loginBtn').textContent=(me||teacher)?'登出':'登入';}
 function openLogin(){
  const m=document.getElementById('modal');m.style.display='flex';
  document.getElementById('modalBox').innerHTML=`<h2>你是老師還是學生？</h2>
@@ -114,7 +114,7 @@ function teacherLogin(){
  const p=new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.claimed_id':'http://specs.openid.net/auth/2.0/identifier_select','openid.identity':'http://specs.openid.net/auth/2.0/identifier_select','openid.return_to':returnTo,'openid.realm':location.origin,'openid.ns.sreg':'http://openid.net/extensions/sreg/1.1','openid.sreg.required':'nickname,fullname,email,postcode,country,language,timezone'});
  location.href='https://openid.ntpc.edu.tw/OpenId/Provider?'+p.toString();
 }
-function render(){
+function render(){syncLoginBtn();
  document.getElementById('nav-capsule').style.display=(me&&me.type==='在校生')?'none':'';
  if(me&&me.type==='在校生'&&!document.getElementById('capsule').classList.contains('hidden'))show('mine');
  const approved=messages.filter(m=>m.status==='approved').sort((a,b)=>(b.time-a.time)+(b.likes-a.likes)*3600e3);
@@ -155,10 +155,10 @@ function pickClass(c){selClass=c;selTo=null;render();}
 function pickSeat(id){selTo=id;render();}
 function sendMsg(){const to=selTo;const text=document.getElementById('msg').value.trim();
  if(!to)return alert('先選班級，再選座號唷');
- if(!text&&!recAudio)return alert('先寫一句話或錄音唷');
+ if(!text)return alert('先寫一句話唷');
  messages=messages.filter(m=>!(m.from===me.id&&m.to===to));
- messages.push({from:me.id,to,text:text||'🎙️ 語音留言',audio:recAudio,likes:0,status:'pending',time:Date.now()});
- recAudio=null;document.getElementById('recPreview').innerHTML='';document.getElementById('msg').value='';save();render();alert('送出了，老師審核後就會派送 🌼');}
+ messages.push({from:me.id,to,text:text,likes:0,status:'pending',time:Date.now()});
+ document.getElementById('msg').value='';save();render();alert('送出了，老師審核後就會派送 🌼');}
 function review(i,st){messages[i].status=st;save();render();}
 function likeMsg(i){if(!me||me.type!=='畢業生')return;liked[me.id]=liked[me.id]||[];
  if(liked[me.id].includes(i)){liked[me.id]=liked[me.id].filter(x=>x!==i);messages[i].likes=Math.max(0,messages[i].likes-1);}
