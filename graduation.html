@@ -26,9 +26,9 @@ select,textarea{width:100%;font-size:19px;padding:12px;border-radius:12px;border
 <header><div><h1>🌼 六年級畢業時光留言牆</h1><div class="sub">老師實測版 · 感謝週 🐱</div></div>
 <div><span id="whoami">尚未登入</span> <button class="btn" onclick="openLogin()">登入</button></div></header>
 <nav>
-<button onclick="show('home')">留言牆首頁</button>
-<button class="alt" onclick="show('mine')">我的留言</button>
-<button class="alt" onclick="show('capsule')">我的時光膠囊</button>
+<button id="nav-home" onclick="show('home')">留言牆首頁</button>
+<button id="nav-mine" class="alt" onclick="show('mine')">我的留言</button>
+<button id="nav-capsule" class="alt" onclick="show('capsule')">我的時光膠囊</button>
 </nav>
 <main>
 <section id="home">
@@ -56,9 +56,12 @@ select,textarea{width:100%;font-size:19px;padding:12px;border-radius:12px;border
 
 <section id="capsule" class="hidden">
 <div class="card pink"><b class="big">🎁 我的時光膠囊</b>
-<p>錄約 30 秒語音給一年後的自己。隔年六月到七月底前開啟，先播清水國小時光膠囊儀式動畫，再播你的聲音，動畫和語音都可以下載。</p>
-<button class="btn" onclick="alert('🌼 清水國小時光膠囊開啟中…（測試動畫）\n接著播放一年前錄下的聲音。')">▶ 開啟膠囊（畢業生測試）</button></div>
-</section>
+<p>錄約 30 秒語音給一年後的自己。截止前可以不斷重錄，畫面保留 5 個版本，但只有一個版本可以封入時光膠囊，每個版本後面按「封入時光膠囊」擇一執行，截止前可以改選。</p>
+<div class="row"><button class="btn" style="background:#7b61c9" id="capRecBtn" onclick="toggleCapRec()">🎙️ 錄一個新版本</button></div>
+<div id="capList"></div>
+<div class="card blue" style="text-align:center"><div style="font-size:54px">⏳🎁</div><b class="big" id="countdown"></b><br>
+<button class="btn" id="openBtn" onclick="openCapsule()">🔓 開箱（隔年六月開啟）</button></div>
+</div></section>
 </main>
 
 <div id="modal"><div id="modalBox"></div></div>
@@ -82,7 +85,7 @@ let liked=JSON.parse(localStorage.getItem('gw_liked')||'{}');
 let recAudio=null,recorder=null,recChunks=[];
 const save=()=>localStorage.setItem('gw_msgs2',JSON.stringify(messages));
 const findP=id=>students.find(x=>x.id===id)||roster.find(x=>x.id===id)||{};
-function show(id){['home','mine','capsule'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));render();}
+function show(id){['home','mine','capsule'].forEach(x=>{document.getElementById(x).classList.toggle('hidden',x!==id);const b=document.getElementById('nav-'+x);b.style.background=x===id?'#e75480':'#fff';b.style.color=x===id?'#fff':'#e75480';b.style.border='2px solid #e75480';});render();}
 function openLogin(){
  const m=document.getElementById('modal');m.style.display='flex';
  document.getElementById('modalBox').innerHTML=`<h2>你是老師還是學生？</h2>
@@ -136,6 +139,7 @@ function render(){
   document.getElementById('selNickEl').innerHTML='<option>'+(chosen?'③ '+nick(chosen.name):'③ 小名')+'</option>';
   document.getElementById('sentList').innerHTML='<h3>我送出的留言</h3>'+messages.filter(m=>m.from===me.id).map(m=>{const t=findP(m.to);return `<div class="bubble" style="margin:8px 0">給 ${t.cls||''}${String(t.seat||'').padStart(2,'0')} ${nick(t.name)}：${m.text} <small>（${m.status==='approved'?'已派送':m.status==='pending'?'審核中':'退回修改'}）</small></div>`;}).join('');
  }
+ renderCapsule();
  if(teacher){
   const pending=messages.filter(m=>m.status==='pending');
   document.getElementById('teacherWho').textContent=`${teacher}老師的審核工作台`;
@@ -172,11 +176,45 @@ async function toggleRec(){
  setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop();},30000);
  }catch(e){alert('麥克風打不開，請允許瀏覽器使用麥克風唷');}
 }
+let capVersions=JSON.parse(localStorage.getItem('gw_capsule')||'{}');
+let capRecorder=null,capChunks=[];
+async function toggleCapRec(){
+ if(!me){alert('先登入學生帳號唷');openLogin();return;}
+ const btn=document.getElementById('capRecBtn');
+ if(capRecorder&&capRecorder.state==='recording'){capRecorder.stop();return;}
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ capRecorder=new MediaRecorder(stream);capChunks=[];
+ capRecorder.ondataavailable=e=>capChunks.push(e.data);
+ capRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());btn.textContent='🎙️ 錄一個新版本';
+  const blob=new Blob(capChunks,{type:capRecorder.mimeType});const r=new FileReader();
+  r.onload=()=>{capVersions[me.id]=capVersions[me.id]||{list:[],sealed:-1};
+   capVersions[me.id].list.push({audio:r.result,time:new Date().toLocaleString('zh-TW')});
+   if(capVersions[me.id].list.length>5)capVersions[me.id].list.shift();
+   localStorage.setItem('gw_capsule',JSON.stringify(capVersions));render();};
+  r.readAsDataURL(blob);};
+ capRecorder.start();btn.textContent='⏹️ 錄音中…按這裡停止';
+ setTimeout(()=>{if(capRecorder&&capRecorder.state==='recording')capRecorder.stop();},30000);
+ }catch(e){alert('麥克風打不開，請允許瀏覽器使用麥克風唷');}
+}
+function sealCap(i){capVersions[me.id].sealed=i;localStorage.setItem('gw_capsule',JSON.stringify(capVersions));render();alert('封入時光膠囊了 🎁 截止前還可以改選其他版本。');}
+function openCapsule(){const d=capVersions[me&&me.id];if(!d||d.sealed<0)return alert('還沒有封入的版本唷');
+ alert('🌼 清水國小時光膠囊開啟中…（測試動畫）');new Audio(d.list[d.sealed].audio).play();}
+function renderCapsule(){
+ const el=document.getElementById('capList');if(!el)return;
+ const target=new Date(new Date().getFullYear()+1,5,1);
+ const days=Math.ceil((target-Date.now())/86400000);
+ document.getElementById('countdown').textContent=`距離開箱還有 ${days} 天`;
+ if(!me){el.innerHTML='<p>登入學生帳號後就可以錄膠囊唷。</p>';return;}
+ const d=capVersions[me.id]||{list:[],sealed:-1};
+ el.innerHTML=d.list.length?d.list.map((v,i)=>`<div class="card ${d.sealed===i?'green':''}"><b>版本 ${i+1}</b> <small>${v.time}</small>${d.sealed===i?'　🎁 已封入':''}
+ <audio controls src="${v.audio}" style="width:100%"></audio>
+ <button class="btn" ${d.sealed===i?'disabled style="background:#ccc"':''} onclick="sealCap(${i})">${d.sealed===i?'已封入時光膠囊':'封入時光膠囊'}</button></div>`).join(''):'<p>還沒有版本，按上面錄第一個吧。</p>';
+}
 const q=new URLSearchParams(location.search);
 if(q.get('openid.mode')==='id_res'){
  teacher=q.get('openid.sreg.fullname')||'老師';
  document.getElementById('whoami').textContent=`${teacher}老師（${q.get('openid.sreg.country')||''}）`;
  show('mine');
 }
-render();
+render();renderCapsule();
 </script></body></html>
