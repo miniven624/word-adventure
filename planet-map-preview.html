@@ -11,6 +11,6 @@ const colors=['#38bdf8','#f472b6','#facc15','#4ade80','#a78bfa','#fb923c','#22d3
 let done=new Set(['網路著作權','謠言與霸凌']);
 function show(g){document.querySelectorAll('.gal').forEach(b=>b.classList.toggle('active',b.textContent===g));
 map.innerHTML=data[g].map((n,i)=>{let a=i/data[g].length*Math.PI*2-Math.PI/2,x=50+Math.cos(a)*38,y=50+Math.sin(a)*38,c=colors[i%colors.length];
-return `<button class="planet ${done.has(n)?'done':''}" style="left:${x}%;top:${y}%;color:${c}" onclick="alert('進入課程：${n}')"><div class="orb ${i%3==0?'ring':''}" style="background:radial-gradient(circle at 32% 28%,#fff,${c} 42%,#1e293b)"></div><div class="name">${done.has(n)?'⭐':'🌑'} ${n}</div></button>`}).join('')}
+return `<button class="planet ${done.has(n)?'done':''}" style="left:${x}%;top:${y}%;color:${c}" onclick="location.href='planet.html'"><div class="orb ${i%3==0?'ring':''}" style="background:radial-gradient(circle at 32% 28%,#fff,${c} 42%,#1e293b);font-size:52px;line-height:92px">${['🍮','🐰','🌻','🍍','🚀','🍰','🐱','🌋','🍊','🎪'][i%10]}</div><div class="name">${done.has(n)?'⭐':'🌑'} ${n}</div></button>`}).join('')}
 gals.innerHTML=Object.keys(data).map(g=>`<button class="gal" onclick="show('${g}')">${g}</button>`).join('');show('網路安全星系');
 </script></html>
