@@ -1272,4 +1272,9 @@
         }
     </script>
 <a href="stage3-preview.html" style="position:fixed;right:18px;top:18px;z-index:99;background:#f43f5e;color:#fff;padding:16px 22px;border-radius:999px;font-size:22px;font-weight:900;text-decoration:none;box-shadow:0 10px 25px #0004">🔥 直接進第三關</a><button onclick="location.href='https://openid.ntpc.edu.tw/OpenId/Provider?openid.ns=http://specs.openid.net/auth/2.0&openid.mode=checkid_setup&openid.claimed_id=http://specs.openid.net/auth/2.0/identifier_select&openid.identity=http://specs.openid.net/auth/2.0/identifier_select&openid.return_to='+encodeURIComponent(location.origin+location.pathname)+'&openid.realm='+encodeURIComponent(location.origin)+'&openid.ns.sreg=http://openid.net/extensions/sreg/1.1&openid.sreg.required=nickname,fullname,email,postcode,country,language,timezone'" style="position:fixed;right:16px;top:16px;z-index:99;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:20px;font-weight:900;cursor:pointer">🎒 學生單一簽入</button></body>
-</html>
+</html><script>
+(function(){var q=new URLSearchParams(location.search);
+if(q.get("openid.mode")==="id_res"){localStorage.setItem("wordStudent",JSON.stringify({id:q.get("openid.sreg.postcode")||"",name:q.get("openid.sreg.fullname")||"",cls:q.get("openid.sreg.language")||""}));history.replaceState(null,"",location.pathname);}
+var st=null;try{st=JSON.parse(localStorage.getItem("wordStudent"))}catch(e){}
+if(st&&st.name){var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){if(bs[i].textContent.indexOf("單一簽入")>=0){bs[i].textContent="🎒 "+st.name+"（登出）";bs[i].onclick=function(){localStorage.removeItem("wordStudent");location.reload();};break;}}}})();
+</script>
