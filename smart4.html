@@ -25,7 +25,7 @@
        .then(function(d){
          if(d.error||typeof d.stars!=="number"){show("檢查沒有成功，沒有給星星也沒關係，再貼一次試試看🌼");return;}
          var full=Math.floor(d.stars),stars="⭐".repeat(full)+(d.stars-full>=0.5?"✨":"");
-         show("<div style='font-size:34px'>"+(stars||"🌱")+" "+d.stars+" 顆星</div><p>"+String(d.comment||"").replace(/</g,"&lt;")+"</p>"+(d.stars===0?"<p>先照步驟慢慢做，再挑戰一次，妳一定做得到🌼</p>":""));
+         show("<div style='font-size:34px'>"+(stars||"🌱")+" "+d.stars+" 顆星</div><p>"+String(d.comment||"").replace(/</g,"&lt;")+"</p>"+window.recordResult(TASK,d)+(d.stars===0?"<p>先照步驟慢慢做，再挑戰一次，妳一定做得到🌼</p>":""));
        })
        .catch(function(){show("檢查沒有成功，沒有給星星也沒關係，再貼一次試試看🌼");});
      };
@@ -34,4 +34,13 @@
    reader.readAsDataURL(blob);
  }
 })();
+</script><script>
+(function(){var q=new URLSearchParams(location.search);
+if(q.get("openid.mode")==="id_res"){localStorage.setItem("wordStudent",JSON.stringify({id:q.get("openid.sreg.postcode")||"",name:q.get("openid.sreg.fullname")||"",cls:q.get("openid.sreg.language")||""}));history.replaceState(null,"",location.pathname);}
+var s=null;try{s=JSON.parse(localStorage.getItem("wordStudent"))}catch(e){}
+var b=document.querySelector("button");if(s&&s.name&&b){b.textContent="🎒 "+s.name+"（登出）";b.onclick=function(){localStorage.removeItem("wordStudent");location.reload();};}
+window.recordResult=function(task,d){var st=null;try{st=JSON.parse(localStorage.getItem("wordStudent"))}catch(e){}
+if(!st||!st.id)return "<p>⚠️ 還沒登入，成績沒有記錄。請先點右上學生單一簽入，再檢查一次🌼</p>";
+fetch("https://teaching-backend.fiven-be9.workers.dev/record",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:st.id,name:st.name,cls:st.cls,task:task,stars:d.stars,completed:d.completed,total:d.total,comment:d.comment||"",ts:Date.now()})});
+return "<p>✅ 成績已記錄，老師看得到囉🌼</p>";};})();
 </script>
